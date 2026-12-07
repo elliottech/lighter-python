@@ -259,8 +259,8 @@ def get_signer():
     return __signer
 
 
-# secp256k1 ECDSA api key: 32-byte private key, 33-byte compressed public key. Register it with
-# change_api_key; the signer picks the scheme from the key length.
+# secp256k1 ECDSA api key: 32-byte private key and the 20-byte address of its public key. Lighter registers
+# the address, never the public key. Register it with change_api_key; the signer picks the scheme from the length.
 def create_api_key():
     result = lighter.signer_client.get_signer().GenerateAPIKey()
     private_key_str = decode_and_free(result.privateKey)
@@ -582,9 +582,9 @@ class SignerClient:
         error = decode_and_free(result.err)
         return auth, error
 
-    # 33-byte (66 hex) public keys are ECDSA and register via SignChangeECDSAPubKey (tx type 54); 40-byte ones are Schnorr
+    # 20-byte (40 hex) addresses are ECDSA keys and register via SignChangeECDSAPubKey (tx type 54); 40-byte ones are Schnorr
     def sign_change_api_key(self, eth_private_key: str, new_pubkey: str, skip_nonce: int = SKIP_NONCE_OFF, nonce: int = DEFAULT_NONCE, api_key_index: int = DEFAULT_API_KEY_INDEX) -> Union[Tuple[str, str, str, None], Tuple[None, None, None, str]]:
-        is_ecdsa = len(new_pubkey[2:] if new_pubkey.lower().startswith("0x") else new_pubkey) == 66
+        is_ecdsa = len(new_pubkey[2:] if new_pubkey.lower().startswith("0x") else new_pubkey) == 40
         sign = self.signer.SignChangeECDSAPubKey if is_ecdsa else self.signer.SignChangePubKey
         return self.__decode_and_sign_tx_info(eth_private_key, sign(
             ctypes.c_char_p(new_pubkey.encode("utf-8")),
