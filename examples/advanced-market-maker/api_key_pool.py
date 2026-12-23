@@ -20,8 +20,8 @@ class ApiKey:
     ws: TxWs
     last_nonce: int = 0
 
-    def next_nonce(self, now_ms: Optional[int] = None) -> int:
-        ts = int(time.time() * 1000) if now_ms is None else now_ms
+    def next_nonce(self) -> int:
+        ts = int(time.time() * 1000)
         self.last_nonce = max(ts, self.last_nonce + 1)
         return self.last_nonce
 
@@ -34,22 +34,19 @@ class ApiKeyPool:
         profile: lighter.EndpointProfile,
         account_index: int,
         api_private_keys: Dict[int, str],
-        signer: Optional[lighter.SignerClient] = None,
-        ws_factory: Optional[Callable[[str, int], TxWs]] = None,
     ):
         self.profile = profile
         self.account_index = account_index
         self.key_indexes: List[int] = sorted(api_private_keys.keys())
-        self.signer = signer or lighter.SignerClient(
+        self.signer = lighter.SignerClient(
             url=profile.api_url,
             account_index=account_index,
             api_private_keys=dict(api_private_keys),
             nonce_management_type=NonceManagerType.NONE,
             chain_id=profile.chain_id,
         )
-        factory = ws_factory or (lambda url, idx: TxWs(url, idx))
         self.keys: List[ApiKey] = [
-            ApiKey(index=idx, ws=factory(profile.ws_url, idx)) for idx in self.key_indexes
+            ApiKey(index=idx, ws=TxWs(profile.ws_url, idx)) for idx in self.key_indexes
         ]
         self._free: asyncio.Queue[ApiKey] = asyncio.Queue()
 
@@ -83,11 +80,11 @@ class ApiKeyPool:
         self,
         sign_fn: Callable[..., Tuple[Any, Any, Any, Optional[str]]],
         **kwargs: Any,
-    ) -> Tuple[str, asyncio.Future[TxResult]]:
+    ) -> asyncio.Future[TxResult]:
         key = await self._acquire_connected_key()
         try:
             nonce = key.next_nonce()
-            tx_type, tx_info, tx_hash, err = sign_fn(
+            tx_type, tx_info, _, err = sign_fn(
                 **kwargs,
                 api_key_index=key.index,
                 nonce=nonce,
@@ -95,8 +92,7 @@ class ApiKeyPool:
             )
             if err is not None:
                 raise RuntimeError(f"signing failed on key {key.index}: {err}")
-            fut = await key.ws.send(tx_type, tx_info, tx_hash)
-            return tx_hash, fut
+            return await key.ws.send(tx_type, tx_info)
         finally:
             self._free.put_nowait(key)
 

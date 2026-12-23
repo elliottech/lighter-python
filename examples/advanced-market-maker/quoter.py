@@ -2,14 +2,13 @@ import asyncio
 from decimal import Decimal, ROUND_DOWN, ROUND_UP
 import logging
 import time
-from typing import Set
+from typing import Optional, Set
 
 import lighter
 
 from account_state import AccountState, ServerOrder
 from api_key_pool import ApiKeyPool
 from config import BotConfig, MarketMeta
-from order_book import OrderBook
 from tx_ws import TxResult
 
 log = logging.getLogger(__name__)
@@ -54,21 +53,20 @@ def compute_modify_initial_size_int(
 
 
 class Quoter:
-    """Minimal two-sided quoter: one bid at best_bid - spread, one ask at best_ask + spread."""
+    """Minimal two-sided quoter: one bid at mark_price - spread, one ask at mark_price + spread."""
 
     def __init__(
         self,
         config: BotConfig,
         meta: MarketMeta,
-        book: OrderBook,
         state: AccountState,
         pool: ApiKeyPool,
     ):
         self.config = config
         self.meta = meta
-        self.book = book
         self.state = state
         self.pool = pool
+        self.mark_price: Optional[Decimal] = None
         self._last_order_version = 0
         self._next_coi = int(time.time() * 1000) % 1_000_000_000
         self._watcher_tasks: Set[asyncio.Task] = set()
@@ -84,26 +82,13 @@ class Quoter:
 
     async def step(self) -> None:
         self.state.expire_timed_out()
-        if not self.book.ready or not self.state.ready:
+        if self.mark_price is None or not self.state.ready:
             return
         if self.state.has_in_flight():
             return
 
-        own_bid = self.state.own_order(is_ask=False)
-        own_ask = self.state.own_order(is_ask=True)
-        best_bid = self.book.best_bid(
-            own_price=own_bid.server.price if (own_bid and own_bid.server) else None,
-            own_size=own_bid.server.remaining_size if (own_bid and own_bid.server) else Decimal("0"),
-        )
-        best_ask = self.book.best_ask(
-            own_price=own_ask.server.price if (own_ask and own_ask.server) else None,
-            own_size=own_ask.server.remaining_size if (own_ask and own_ask.server) else Decimal("0"),
-        )
-        if best_bid is None or best_ask is None:
-            return
-
-        target_bid = best_bid - self.config.spread_usd
-        target_ask = best_ask + self.config.spread_usd
+        target_bid = self.mark_price - self.config.spread_usd
+        target_ask = self.mark_price + self.config.spread_usd
         if target_bid <= 0 or target_bid >= target_ask:
             return
 
@@ -122,7 +107,7 @@ class Quoter:
             coi = self.next_client_order_index()
             self.state.mark_creating(coi, is_ask)
             try:
-                _, fut = await self.pool.send(
+                fut = await self.pool.send(
                     self.pool.signer.sign_create_order,
                     market_index=self.meta.market_index,
                     client_order_index=coi,
@@ -160,7 +145,7 @@ class Quoter:
         version = self.next_order_version()
         self.state.mark_modifying(order.client_order_index, version)
         try:
-            _, fut = await self.pool.send(
+            fut = await self.pool.send(
                 self.pool.signer.sign_modify_order,
                 market_index=self.meta.market_index,
                 order_index=srv.order_index,
@@ -179,7 +164,7 @@ class Quoter:
     async def cancel_extra_order(self, srv: ServerOrder) -> None:
         log.warning("Canceling untracked extra order order_index=%s coi=%s", srv.order_index, srv.client_order_index)
         try:
-            _, fut = await self.pool.send(
+            fut = await self.pool.send(
                 self.pool.signer.sign_cancel_order,
                 market_index=self.meta.market_index,
                 order_index=srv.order_index,
@@ -192,7 +177,7 @@ class Quoter:
 
     async def cancel_all_immediate(self) -> None:
         log.info("Sending immediate cancel-all for market %s", self.meta.market_index)
-        _, fut = await self.pool.send(
+        fut = await self.pool.send(
             self.pool.signer.sign_cancel_all_orders,
             time_in_force=lighter.SignerClient.CANCEL_ALL_TIF_IMMEDIATE,
             timestamp_ms=0,

@@ -26,7 +26,7 @@ class TrackedOrder:
     is_ask: bool
     server: Optional[ServerOrder] = None
     in_flight: bool = False
-    in_flight_kind: Optional[str] = None  # "create" | "modify" | "cancel"
+    in_flight_kind: Optional[str] = None  # "create" | "modify"
     wanted_order_version: Optional[int] = None
     sent_at: float = 0.0
 
@@ -72,34 +72,24 @@ class AccountState:
     def has_in_flight(self) -> bool:
         return any(order.in_flight for order in self.orders.values())
 
-    def mark_creating(
-        self,
-        client_order_index: int,
-        is_ask: bool,
-        now: Optional[float] = None,
-    ) -> TrackedOrder:
+    def mark_creating(self, client_order_index: int, is_ask: bool) -> TrackedOrder:
         order = TrackedOrder(
             client_order_index=client_order_index,
             is_ask=is_ask,
             server=None,
             in_flight=True,
             in_flight_kind="create",
-            sent_at=time.monotonic() if now is None else now,
+            sent_at=time.monotonic(),
         )
         self.orders[client_order_index] = order
         return order
 
-    def mark_modifying(
-        self,
-        client_order_index: int,
-        order_version: int,
-        now: Optional[float] = None,
-    ) -> None:
+    def mark_modifying(self, client_order_index: int, order_version: int) -> None:
         order = self.orders[client_order_index]
         order.in_flight = True
         order.in_flight_kind = "modify"
         order.wanted_order_version = order_version
-        order.sent_at = time.monotonic() if now is None else now
+        order.sent_at = time.monotonic()
 
     def on_tx_failed(self, client_order_index: int) -> None:
         """Clear in-flight state and fall back to what the exchange last reported."""
@@ -112,8 +102,8 @@ class AccountState:
         if order.server is None:
             self.orders.pop(client_order_index, None)
 
-    def expire_timed_out(self, timeout_s: float = 10.0, now: Optional[float] = None) -> List[int]:
-        ts = time.monotonic() if now is None else now
+    def expire_timed_out(self, timeout_s: float = 10.0) -> List[int]:
+        ts = time.monotonic()
         expired = [
             coi
             for coi, order in list(self.orders.items())

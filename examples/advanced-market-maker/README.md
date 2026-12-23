@@ -1,7 +1,7 @@
 # Advanced market maker (reference implementation)
 
 A deliberately simple market maker that shows how a bot should talk to Lighter.
-The strategy is trivial: one bid `$1` below the best bid and one ask `$1` above the best ask.
+The strategy is trivial: one bid `$1` below `mark_price` and one ask `$1` above `mark_price`.
 The point is the plumbing; every practice here is taken from `go-mm`, Lighter's production market maker.
 
 > **Reference implementation for ideas and good practices.** This folder is not maintained by the
@@ -24,9 +24,8 @@ examples/advanced-market-maker/
 ├── config.py            # loads .env + config.json, resolves the endpoint profile
 ├── api_key_pool.py      # API keys, nonces, one tx WS per key
 ├── tx_ws.py             # send-only WS: jsonapi/sendtx, request ids, pending map
-├── order_book.py        # in-memory book from order_book/<market>
 ├── account_state.py     # own orders + position from account_market/<market>/<account>
-├── quoter.py            # the strategy: BBO ± $1, create vs modify
+├── quoter.py            # the strategy: mark_price ± $1, create vs modify
 └── main.py              # wiring, startup checks, shutdown
 ```
 
@@ -42,17 +41,15 @@ python main.py
 
 **Files**
 
-| File | What it holds | Lines |
-| --- | --- | --- |
-| `config.py` | load `.env` + `config.json`, endpoint profile, market metadata | 109 |
-| `setup_keys.py` | resolve account index, create + register keys, `check_client()` | 120 |
-| `api_key_pool.py` | `asyncio.Queue` pool, timestamp nonce, startup key check, auth token | 114 |
-| `tx_ws.py` | one WS per key: request ids, pending map, ping, reconnect | 173 |
-| `order_book.py` | snapshot + deltas, gap check, best bid/ask without own orders | 93 |
-| `account_state.py` | own orders (`server` + `in_flight`), simplified rollback, fills, position | 201 |
-| `quoter.py` | BBO ± `spread_usd`, create vs modify, modify size math, `order_version` | 228 |
-| `main.py` | subscription WS, startup order, cancel all on exit | 164 |
-| **Total Python** | | **1,202** |
+| File | What it holds |
+| --- | --- |
+| `config.py` | load `.env` + `config.json`, endpoint profile, market metadata |
+| `setup_keys.py` | resolve account index, create + register keys, `check_client()` |
+| `api_key_pool.py` | `asyncio.Queue` pool, timestamp nonce, startup key check, auth token |
+| `tx_ws.py` | one WS per key: request ids, pending map, ping, reconnect |
+| `account_state.py` | own orders (`server` + `in_flight`), simplified rollback, fills, position |
+| `quoter.py` | `mark_price` ± `spread_usd`, create vs modify, modify size math, `order_version` |
+| `main.py` | subscription WS (`market_stats` + `account_market`), startup order, cancel all on exit |
 
 About 50 of those lines are the strategy (target prices). The rest is the plumbing every bot needs.
 
@@ -133,8 +130,8 @@ flowchart TD
     C --> D[Build API key pool]
     D --> E[Open one send-only tx WS per key]
     E --> F[Create auth token]
-    F --> G[Subscribe order_book/market and account_market/market/account]
-    G --> H[Load snapshots: book, own orders, position]
+    F --> G[Subscribe market_stats/market and account_market/market/account]
+    G --> H[Load mark_price, own orders, position]
     H --> I[Quote loop]
 ```
 
@@ -204,7 +201,7 @@ Each tx WS is **send-only** (no subscriptions):
 - Reconnect automatically on close.
 - **On disconnect, fail every pending request on that connection.** The replies are lost, so those orders must be rolled back or re-checked, never left pending forever.
 
-Keep subscriptions (`order_book`, `account_market`) on a separate connection.
+Keep subscriptions (`market_stats`, `account_market`) on a separate connection.
 
 **Later (not in the first version): server `shutdown` message.** Before an API server restarts it sends `{"type": "shutdown", "close_in_ms": N}` and closes the WS 5 to 14 s later (`zklighter-perps` `streamhandler.go`, `Drain`). The first version treats it like any disconnect: fail pending, clear state, reconnect. Later: open the replacement connection before the old one closes. `lighter/ws_client.py` already calls `on_shutdown(close_in_ms)`.
 
@@ -259,17 +256,11 @@ pending[request_id] = PendingTx(
 
 ---
 
-## 10. In-memory order book (`order_book.py`)
+## 10. Reference price (`market_stats`)
 
-- Subscribe `order_book/<market_index>` (no auth needed).
-- The first message (`subscribed/order_book`) is a full snapshot. Later ones (`update/order_book`) carry only the changed price levels, each with its new total size; size `0` means the level is gone. `lighter/ws_client.py` already applies them (`update_order_book_state`).
-- `order_book/<market>` sends a diff at most every 50 ms (`@tier2` = 250 ms, `@tier3` = 5 s, `@live` = every change, no `begin_nonce`).
-- Gap check: each update's `begin_nonce` must equal the previous message's `nonce`. If not, an update was missed: resubscribe and rebuild from the new snapshot. `ws_client.py` does not check this today.
-- **Best bid/ask without your own orders.** Subtract your own order's remaining size from the level at its price before taking the best level. Otherwise, when the book is thin and your bid becomes the best bid, the bot quotes `$1` below itself and walks down the book.
-- No heartbeat: a quiet book sends nothing. Use WS ping/pong to know the connection is alive, not book age.
-- On disconnect, drop the book and quote nothing until the new snapshot arrives.
-
-go-mm prices from its own predictor, not from the Lighter book. The PoC uses the book to stay self-contained.
+- Subscribe `market_stats/<market_index>` (no auth needed; perps markets).
+- Both `subscribed/market_stats` and `update/market_stats` carry `market_stats.mark_price`.
+- On disconnect, clear `mark_price` and quote nothing until the new snapshot arrives.
 
 ---
 
@@ -317,11 +308,11 @@ go-mm equivalent: `state.go`, `order_store.go`; REST reconciliation in `watcher.
 
 ## 12. Quoting: when to create, when to modify (`quoter.py`)
 
-One order per side. On every book or account update:
+One order per side. On every `market_stats` or `account_market` update:
 
 ```
-target_bid = best_bid - spread_usd    # spread_usd = 1.0 by default
-target_ask = best_ask + spread_usd    # best_* exclude your own orders (section 10)
+target_bid = mark_price - spread_usd    # spread_usd = 1.0 by default
+target_ask = mark_price + spread_usd
 ```
 
 Round both to the market's price tick, then per side:
@@ -332,7 +323,7 @@ Round both to the market's price tick, then per side:
 | Order is `open` and its price differs from the target | **modify** |
 | Order is `opening`, `modifying` or `canceling` | wait, send nothing |
 
-**How often it modifies.** There is no timer. The bot reacts to book updates, which come at most every 50 ms, and each side has at most one tx in flight; while it waits for the exchange's update, new targets are ignored and the next update recomputes them. So a busy market gives at most about one modify per side per book update. Subscribe `order_book@tier2` (250 ms) instead to slow it down.
+**How often it modifies.** There is no timer. The bot reacts to `market_stats` updates, and each side has at most one tx in flight; while it waits for the exchange's update, new targets are ignored and the next update recomputes them.
 
 **Why modify instead of cancel + create:** one tx instead of two, the order keeps its id, and there is never a moment with no quote on the book.
 

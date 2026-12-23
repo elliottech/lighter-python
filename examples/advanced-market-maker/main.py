@@ -1,4 +1,5 @@
 import asyncio
+from decimal import Decimal
 import json
 import logging
 import signal
@@ -9,7 +10,6 @@ import websockets
 from account_state import AccountState
 from api_key_pool import ApiKeyPool
 from config import BotConfig, fetch_market_meta, load_config
-from order_book import OrderBook
 from quoter import Quoter
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -23,12 +23,11 @@ RECONNECT_MAX_S = 5.0
 async def run_subscription_ws(
     config: BotConfig,
     pool: ApiKeyPool,
-    book: OrderBook,
     state: AccountState,
     quoter: Quoter,
     stop_event: asyncio.Event,
 ) -> None:
-    """Single subscription WS for order_book and account_market, separate from tx WSs."""
+    """Single subscription WS for market_stats and account_market, separate from tx WSs."""
     backoff = RECONNECT_MIN_S
     while not stop_event.is_set():
         ping_task = None
@@ -45,7 +44,7 @@ async def run_subscription_ws(
                     if msg_type == "connected":
                         await ws.send(
                             json.dumps(
-                                {"type": "subscribe", "channel": f"order_book/{config.market_index}"}
+                                {"type": "subscribe", "channel": f"market_stats/{config.market_index}"}
                             )
                         )
                         auth_token = pool.create_auth_token()
@@ -60,16 +59,12 @@ async def run_subscription_ws(
                         )
                     elif msg_type == "ping":
                         await ws.send(json.dumps({"type": "pong"}))
-                    elif msg_type == "subscribed/order_book":
-                        book.apply_snapshot(msg["order_book"])
-                        if not stop_event.is_set():
-                            await quoter.step()
-                    elif msg_type == "update/order_book":
-                        if not book.apply_delta(msg["order_book"]):
-                            log.warning("Reconnecting subscription WS after order book gap")
-                            break
-                        if not stop_event.is_set():
-                            await quoter.step()
+                    elif msg_type in ("subscribed/market_stats", "update/market_stats"):
+                        mark_price = (msg.get("market_stats") or {}).get("mark_price")
+                        if mark_price:
+                            quoter.mark_price = Decimal(str(mark_price))
+                            if not stop_event.is_set():
+                                await quoter.step()
                     elif msg_type == "subscribed/account_market":
                         extras = state.apply_snapshot(msg)
                         for extra in extras:
@@ -94,7 +89,7 @@ async def run_subscription_ws(
                     await ping_task
                 except asyncio.CancelledError:
                     pass
-            book.reset()
+            quoter.mark_price = None
             state.reset()
 
         if not stop_event.is_set():
@@ -130,16 +125,15 @@ async def main() -> None:
     pool.verify_keys()
     await pool.start()
 
-    book = OrderBook()
     state = AccountState()
-    quoter = Quoter(config, meta, book, state, pool)
+    quoter = Quoter(config, meta, state, pool)
 
     stop_event = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
         loop.add_signal_handler(sig, stop_event.set)
 
-    sub_task = asyncio.create_task(run_subscription_ws(config, pool, book, state, quoter, stop_event))
+    sub_task = asyncio.create_task(run_subscription_ws(config, pool, state, quoter, stop_event))
 
     try:
         await stop_event.wait()
