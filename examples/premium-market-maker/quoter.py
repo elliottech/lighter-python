@@ -2,14 +2,13 @@ import asyncio
 from decimal import Decimal, ROUND_DOWN, ROUND_UP
 import logging
 import time
-from typing import Optional, Set
+from typing import Optional
 
 import lighter
 
 from account_state import AccountState, ServerOrder
 from api_key_pool import ApiKeyPool
 from config import BotConfig, MarketMeta
-from tx_ws import TxResult
 
 log = logging.getLogger(__name__)
 
@@ -69,7 +68,6 @@ class Quoter:
         self.mark_price: Optional[Decimal] = None
         self._last_order_version = 0
         self._next_coi = int(time.time() * 1000) % 1_000_000_000
-        self._watcher_tasks: Set[asyncio.Task] = set()
 
     def next_order_version(self) -> int:
         now_us = int(time.time() * 1_000_000)
@@ -92,8 +90,10 @@ class Quoter:
         if target_bid <= 0 or target_bid >= target_ask:
             return
 
-        await self._quote_side(is_ask=False, target_price=target_bid)
-        await self._quote_side(is_ask=True, target_price=target_ask)
+        await asyncio.gather(
+            self._quote_side(is_ask=False, target_price=target_bid),
+            self._quote_side(is_ask=True, target_price=target_ask),
+        )
 
     async def _quote_side(self, *, is_ask: bool, target_price: Decimal) -> None:
         side = "ask" if is_ask else "bid"
@@ -107,7 +107,7 @@ class Quoter:
             coi = self.next_client_order_index()
             self.state.mark_creating(coi, is_ask)
             try:
-                fut = await self.pool.send(
+                resp = await self.pool.send(
                     self.pool.signer.sign_create_order,
                     market_index=self.meta.market_index,
                     client_order_index=coi,
@@ -118,12 +118,15 @@ class Quoter:
                     time_in_force=lighter.SignerClient.ORDER_TIME_IN_FORCE_POST_ONLY,
                     self_trade_behavior_mode=lighter.SignerClient.SELF_TRADE_BEHAVIOR_REDUCE,
                 )
+                if resp.code != 200:
+                    log.warning("CREATE %s coi=%s rejected: code=%s msg=%s", side, coi, resp.code, resp.message)
+                    self.state.on_tx_failed(coi)
+                    return
             except Exception as exc:
-                log.warning("Create %s failed locally: %s", side, exc)
+                log.warning("CREATE %s coi=%s failed: %s", side, coi, exc)
                 self.state.on_tx_failed(coi)
                 return
             log.info("CREATE %s coi=%s price=%s size=%s", side, coi, target_price, size_int)
-            self._watch_reply(coi, side, "create", fut)
             return
 
         if order.in_flight or order.server is None:
@@ -145,7 +148,7 @@ class Quoter:
         version = self.next_order_version()
         self.state.mark_modifying(order.client_order_index, version)
         try:
-            fut = await self.pool.send(
+            resp = await self.pool.send(
                 self.pool.signer.sign_modify_order,
                 market_index=self.meta.market_index,
                 order_index=srv.order_index,
@@ -154,60 +157,42 @@ class Quoter:
                 self_trade_behavior_mode=lighter.SignerClient.SELF_TRADE_BEHAVIOR_REDUCE,
                 order_version=version,
             )
+            if resp.code != 200:
+                log.warning(
+                    "MODIFY %s coi=%s rejected: code=%s msg=%s",
+                    side,
+                    order.client_order_index,
+                    resp.code,
+                    resp.message,
+                )
+                self.state.on_tx_failed(order.client_order_index)
+                return
         except Exception as exc:
-            log.warning("Modify %s coi=%s failed locally: %s", side, order.client_order_index, exc)
+            log.warning("MODIFY %s coi=%s failed: %s", side, order.client_order_index, exc)
             self.state.on_tx_failed(order.client_order_index)
             return
         log.info("MODIFY %s coi=%s price=%s->%s", side, order.client_order_index, srv.price, target_price)
-        self._watch_reply(order.client_order_index, side, "modify", fut)
 
     async def cancel_extra_order(self, srv: ServerOrder) -> None:
         log.warning("Canceling untracked extra order order_index=%s coi=%s", srv.order_index, srv.client_order_index)
         try:
-            fut = await self.pool.send(
+            resp = await self.pool.send(
                 self.pool.signer.sign_cancel_order,
                 market_index=self.meta.market_index,
                 order_index=srv.order_index,
             )
-            res = await asyncio.wait_for(fut, timeout=10.0)
-            if not res.ok:
-                log.warning("Cancel extra order %s rejected: %s %s", srv.order_index, res.error_code, res.error_message)
+            if resp.code != 200:
+                log.warning("Cancel extra order %s rejected: %s %s", srv.order_index, resp.code, resp.message)
         except Exception as exc:
             log.warning("Cancel extra order %s failed: %s", srv.order_index, exc)
 
     async def cancel_all_immediate(self) -> None:
         log.info("Sending immediate cancel-all for market %s", self.meta.market_index)
-        fut = await self.pool.send(
+        resp = await self.pool.send(
             self.pool.signer.sign_cancel_all_orders,
             time_in_force=lighter.SignerClient.CANCEL_ALL_TIF_IMMEDIATE,
             timestamp_ms=0,
             cancel_all_market_index=self.meta.market_index,
         )
-        res = await asyncio.wait_for(fut, timeout=10.0)
-        if not res.ok:
-            log.warning("Cancel-all rejected: %s %s", res.error_code, res.error_message)
-
-    def _watch_reply(self, coi: int, side: str, kind: str, fut: asyncio.Future[TxResult]) -> None:
-        async def _wait() -> None:
-            try:
-                res = await asyncio.wait_for(fut, timeout=10.0)
-                if not res.ok:
-                    log.warning(
-                        "%s %s coi=%s rejected: code=%s msg=%s",
-                        kind.upper(),
-                        side,
-                        coi,
-                        res.error_code,
-                        res.error_message,
-                    )
-                    self.state.on_tx_failed(coi)
-            except asyncio.TimeoutError:
-                log.warning("%s %s coi=%s timed out waiting for API reply", kind.upper(), side, coi)
-                self.state.on_tx_failed(coi)
-            except Exception as exc:
-                log.warning("%s %s coi=%s reply error: %s", kind.upper(), side, coi, exc)
-                self.state.on_tx_failed(coi)
-
-        task = asyncio.create_task(_wait())
-        self._watcher_tasks.add(task)
-        task.add_done_callback(self._watcher_tasks.discard)
+        if resp.code != 200:
+            log.warning("Cancel-all rejected: %s %s", resp.code, resp.message)

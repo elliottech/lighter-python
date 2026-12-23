@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 from pathlib import Path
 from typing import Dict
@@ -12,7 +13,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 log = logging.getLogger(__name__)
 
 # API key indexes registered by this script: [API_KEY_START, API_KEY_START + NUM_API_KEYS)
-# Avoid index 0 (used by the web app).
+# Must be >= 4 for maker-only API keys (and avoids index 0 used by the web app).
 API_KEY_START = 10
 NUM_API_KEYS = 4
 
@@ -94,6 +95,19 @@ async def setup_keys(env_path: Path = BASE_DIR / ".env") -> None:
         err = tx_client.check_client()
         if err is not None:
             raise RuntimeError(f"check_client failed after setup: {err}")
+
+        # Mark the registered keys as maker-only (replaces the account's full maker-only list;
+        # rate-limited to once per hour; requires a Premium+ account when sending txs).
+        key_indexes = list(range(API_KEY_START, API_KEY_START + NUM_API_KEYS))
+        auth_token, err = tx_client.create_auth_token_with_expiry(api_key_index=API_KEY_START)
+        if err is not None:
+            raise RuntimeError(f"create_auth_token failed: {err}")
+        await lighter.AccountApi(tx_client.api_client).set_maker_only_api_keys(
+            account_index=account_index,
+            api_key_indexes=json.dumps(key_indexes),
+            authorization=auth_token,
+        )
+        log.info("Marked API keys %s as maker-only", key_indexes)
     finally:
         await tx_client.close()
 

@@ -1,0 +1,83 @@
+# Premium market maker (reference implementation)
+
+A deliberately simple market maker for **Premium+** accounts showing exchange-safe bot plumbing on Lighter:
+maker-only API keys, an API key pool with `skip_nonce=1` timestamp nonces, HTTP transaction submission,
+and WebSocket-driven `market_stats` + `account_market` state.
+
+The strategy is trivial: one post-only bid `$1` below `mark_price` and one ask `$1` above `mark_price`.
+
+> **Reference implementation for ideas and good practices.** This folder is not maintained by the
+> team and is not kept backwards compatible. It is built on SDK building blocks (`SignerClient`,
+> `sign_*`, the REST APIs), which are kept backwards compatible as much as possible.
+
+Not profitable, not a strategy. Run it on testnet first.
+
+---
+
+## 1. Folder layout
+
+```
+examples/premium-market-maker/
+├── README.md            # this file
+├── .env.example         # template for secrets (committed, no real values)
+├── .env                 # real secrets (gitignored, never committed)
+├── config.example.json  # non-secret settings (committed)
+├── setup_keys.py        # one-time: create + register API keys, mark them maker-only, write .env
+├── config.py            # loads .env + config.json, resolves the endpoint profile & market meta
+├── api_key_pool.py      # API key pool, monotonic timestamp nonces, HTTP send_tx, auth tokens
+├── account_state.py     # own orders + position from account_market/<market>/<account>
+├── quoter.py            # the strategy: mark_price ± spread_usd, create vs modify
+└── main.py              # wiring, subscription WS, startup checks, shutdown
+```
+
+**Quickstart**
+
+```bash
+cd examples/premium-market-maker
+cp .env.example .env               # fill in LIGHTER_ENV and LIGHTER_ETH_PRIVATE_KEY
+python setup_keys.py               # registers API keys, marks them maker-only, writes .env
+cp config.example.json config.json # adjust market_index, order_size, spread_usd
+python main.py
+```
+
+---
+
+## 2. Config
+
+Two files, split by whether the value is secret:
+
+- **`.env`** (copy of `.env.example`, gitignored): `LIGHTER_ENV` (`mainnet | testnet | robinhood | robinhood_testnet`) and `LIGHTER_ETH_PRIVATE_KEY` (only needed by `setup_keys.py`; delete it after setup). `setup_keys.py` writes `LIGHTER_ACCOUNT_INDEX`, `LIGHTER_API_KEY_START`, and `LIGHTER_API_PRIVATE_KEYS`.
+- **`config.json`** (copy of `config.example.json`): `market_index`, `order_size`, and `spread_usd`.
+
+---
+
+## 3. One-time setup & maker-only API keys (`setup_keys.py`)
+
+1. Resolves the lowest `account_index` for `LIGHTER_ETH_PRIVATE_KEY` via `accounts_by_l1_address`.
+2. Creates and registers `NUM_API_KEYS = 4` keys starting at `API_KEY_START = 10` (`>= 4` is required for maker-only keys; avoids index `0` used by the web app).
+3. Waits 10s and verifies all keys with `check_client()`.
+4. Marks those key indexes as **maker-only** via `AccountApi.set_maker_only_api_keys(...)`.
+   - Maker-only keys bypass the tx scheduler for lower latency on zero-delay maker/cancel/modify txs.
+   - Requires a **Premium+** account when sending txs (Standard accounts get rejected); non-maker txs with non-zero delay are also rejected.
+   - `set_maker_only_api_keys` replaces the account's full maker-only list (pass `[]` to clear) and can be called at most once per hour.
+5. Writes `LIGHTER_ACCOUNT_INDEX`, `LIGHTER_API_KEY_START`, and `LIGHTER_API_PRIVATE_KEYS` into `.env`.
+
+---
+
+## 4. API key pool, nonces & HTTP tx submission (`api_key_pool.py`)
+
+- All keys live in an `asyncio.Queue` with `SignerClient(..., nonce_management_type=NonceManagerType.NONE)`.
+- Each tx is signed with `skip_nonce=1` and a per-key monotonic millisecond timestamp:
+  `nonce = max(int(time.time() * 1000), key.last_nonce + 1)`.
+- Keys are returned to the queue immediately after signing and submitted over HTTP via `SignerClient.send_tx(...)`. (Per-key WebSocket tx submission can be swapped in later if lower transport latency is needed.)
+- `verify_keys()` runs `check_client()` at startup so misconfigured keys fail fast.
+- `create_auth_token()` signs short-lived auth tokens locally (no nonce consumed) for the private `account_market` subscription.
+
+---
+
+## 5. State, quoting & shutdown (`account_state.py`, `quoter.py`, `main.py`)
+
+- **`main.py`** opens one subscription WebSocket for `market_stats/<market>` (`mark_price`) and authenticated `account_market/<market>/<account>` (own orders + position), resetting state and reconnecting on disconnect.
+- **`account_state.py`** tracks at most one bid and one ask (`ServerOrder` + local `in_flight` flag), adopts existing open orders on startup and cancels extras, counts fills strictly from `filled_base_amount`, and rolls back `in_flight` on tx failure or 10s timeout.
+- **`quoter.py`** quotes `mark_price ± spread_usd` concurrently on bid/ask when nothing is in flight, using `ORDER_TIME_IN_FORCE_POST_ONLY`, `SELF_TRADE_BEHAVIOR_REDUCE`, market min-base/min-quote clamping, modify initial-size math (`server_initial + (wanted_remaining - server_remaining)`), and monotonic microsecond `order_version`.
+- On `SIGINT`/`SIGTERM`, `main.py` sends an immediate `cancel_all_orders`, waits up to 5s for orders to clear, and closes the client.

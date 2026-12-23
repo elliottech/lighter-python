@@ -13,7 +13,7 @@ from config import BotConfig, fetch_market_meta, load_config
 from quoter import Quoter
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-log = logging.getLogger("advanced-mm")
+log = logging.getLogger("premium-mm")
 
 PING_INTERVAL_S = 30.0
 RECONNECT_MIN_S = 1.0
@@ -27,7 +27,7 @@ async def run_subscription_ws(
     quoter: Quoter,
     stop_event: asyncio.Event,
 ) -> None:
-    """Single subscription WS for market_stats and account_market, separate from tx WSs."""
+    """Subscription WS for market_stats and account_market."""
     backoff = RECONNECT_MIN_S
     while not stop_event.is_set():
         ping_task = None
@@ -123,7 +123,6 @@ async def main() -> None:
 
     pool = ApiKeyPool(config.profile, config.account_index, config.api_private_keys)
     pool.verify_keys()
-    await pool.start()
 
     state = AccountState()
     quoter = Quoter(config, meta, state, pool)
