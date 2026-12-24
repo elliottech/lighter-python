@@ -146,7 +146,7 @@ async def main() -> None:
         except asyncio.CancelledError:
             pass
         await pool.close()
-        log.info("Stopped. position=%s total_filled=%s", state.position, state.total_filled)
+        log.info("Stopped.")
 
 
 if __name__ == "__main__":

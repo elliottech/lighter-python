@@ -27,34 +27,24 @@ class OrderStatus(Enum):
 @dataclass
 class PendingOrder:
     status: OrderStatus
-    is_ask: bool
     sent_at: float
     wanted_order_version: Optional[int] = None
 
 
 def round_price_to_int(price: Decimal, meta: MarketMeta, *, is_ask: bool) -> int:
     rounding = ROUND_UP if is_ask else ROUND_DOWN
-    scaled = (price * meta.price_scale).to_integral_value(rounding=rounding)
-    return int(scaled)
+    return int((price * meta.price_scale).to_integral_value(rounding=rounding))
 
 
-def floor_size_to_int(size: Decimal, meta: MarketMeta) -> int:
-    return int((size * meta.size_scale).to_integral_value(rounding=ROUND_DOWN))
-
-
-def ceil_size_to_int(size: Decimal, meta: MarketMeta) -> int:
-    return int((size * meta.size_scale).to_integral_value(rounding=ROUND_UP))
+def size_to_int(size: Decimal, meta: MarketMeta, rounding: str = ROUND_DOWN) -> int:
+    return int((size * meta.size_scale).to_integral_value(rounding=rounding))
 
 
 def clamp_order_size_int(wanted_size: Decimal, price: Decimal, meta: MarketMeta) -> int:
-    size_int = floor_size_to_int(wanted_size, meta)
-    min_base_int = ceil_size_to_int(meta.min_base_amount, meta)
-    if size_int < min_base_int:
-        size_int = min_base_int
+    size_int = size_to_int(wanted_size, meta, ROUND_DOWN)
+    size_int = max(size_int, size_to_int(meta.min_base_amount, meta, ROUND_UP))
     if price > 0 and meta.min_quote_amount > 0:
-        min_for_quote = ceil_size_to_int(meta.min_quote_amount / price, meta)
-        if size_int < min_for_quote:
-            size_int = min_for_quote
+        size_int = max(size_int, size_to_int(meta.min_quote_amount / price, meta, ROUND_UP))
     return size_int
 
 
@@ -202,7 +192,6 @@ class Quoter:
         coi = self.next_client_order_index()
         self._pending[coi] = PendingOrder(
             status=OrderStatus.CREATING,
-            is_ask=is_ask,
             sent_at=time.monotonic(),
         )
         try:
@@ -243,7 +232,7 @@ class Quoter:
             target_price,
             self.meta,
         )
-        srv_initial_int = floor_size_to_int(srv.initial_size, self.meta)
+        srv_initial_int = size_to_int(srv.initial_size, self.meta, ROUND_DOWN)
         if price_int == srv_price_int and new_initial_int == srv_initial_int:
             return
 
@@ -251,7 +240,6 @@ class Quoter:
         version = self.next_order_version()
         self._pending[coi] = PendingOrder(
             status=OrderStatus.MODIFYING,
-            is_ask=srv.is_ask,
             sent_at=time.monotonic(),
             wanted_order_version=version,
         )
@@ -280,7 +268,6 @@ class Quoter:
         log.warning("Canceling untracked extra order order_index=%s coi=%s", srv.order_index, coi)
         self._pending[coi] = PendingOrder(
             status=OrderStatus.CANCELING,
-            is_ask=srv.is_ask,
             sent_at=time.monotonic(),
         )
         try:

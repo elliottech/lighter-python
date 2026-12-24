@@ -33,8 +33,6 @@ class ApiKeyPool:
         account_index: int,
         api_private_keys: Dict[int, str],
     ):
-        self.profile = profile
-        self.account_index = account_index
         self.key_indexes: List[int] = sorted(api_private_keys.keys())
         self.signer = lighter.SignerClient(
             url=profile.api_url,
@@ -51,7 +49,7 @@ class ApiKeyPool:
         err = self.signer.check_client()
         if err is not None:
             raise RuntimeError(f"API key verification failed: {err}")
-        log.info("Verified %d API key(s) against %s", len(self.key_indexes), self.profile.name)
+        log.info("Verified %d API key(s)", len(self.key_indexes))
 
     async def close(self) -> None:
         await self.signer.close()
