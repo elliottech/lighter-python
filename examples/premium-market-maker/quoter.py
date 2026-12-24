@@ -2,9 +2,10 @@ import asyncio
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_DOWN, ROUND_UP
 from enum import Enum
+import json
 import logging
 import time
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import lighter
 
@@ -15,6 +16,7 @@ from config import BotConfig, MarketMeta
 log = logging.getLogger(__name__)
 
 IN_FLIGHT_TIMEOUT_S = 10.0
+TX_STATUS_FAILED = 0
 
 
 class OrderStatus(Enum):
@@ -28,6 +30,7 @@ class OrderStatus(Enum):
 class PendingOrder:
     status: OrderStatus
     sent_at: float
+    tx_hash: Optional[str] = None
     wanted_order_version: Optional[int] = None
 
 
@@ -95,6 +98,29 @@ class Quoter:
     def next_client_order_index(self) -> int:
         self._next_coi += 1
         return self._next_coi
+
+    def on_tx_update(self, message: Dict[str, Any]) -> None:
+        """Roll back pending orders immediately when account_tx reports a failed tx."""
+        for tx in message.get("txs") or []:
+            tx_hash = tx.get("hash")
+            if not tx_hash:
+                continue
+            for coi, pending in list(self._pending.items()):
+                if pending.tx_hash != tx_hash:
+                    continue
+                failed = int(tx.get("status", -1)) == TX_STATUS_FAILED
+                cancel_noop = pending.status == OrderStatus.CANCELING and self._has_cancel_app_error(tx)
+                if failed or cancel_noop:
+                    log.warning("Tx %s failed for coi=%s (%s); rolling back", tx_hash, coi, pending.status.value)
+                    self._pending.pop(coi, None)
+
+    @staticmethod
+    def _has_cancel_app_error(tx: Dict[str, Any]) -> bool:
+        raw_info = tx.get("event_info") or ""
+        try:
+            return bool(json.loads(raw_info).get("ae"))
+        except (ValueError, TypeError, AttributeError):
+            return False
 
     def _reconcile_pending(self) -> None:
         """Clear pending entries confirmed by account_market or past the timeout."""
@@ -210,6 +236,8 @@ class Quoter:
                 log.warning("CREATE %s coi=%s rejected: code=%s msg=%s", side, coi, resp.code, resp.message)
                 self._pending.pop(coi, None)
                 return
+            if coi in self._pending:
+                self._pending[coi].tx_hash = resp.tx_hash
         except Exception as exc:
             log.warning("CREATE %s coi=%s failed: %s", side, coi, exc)
             self._pending.pop(coi, None)
@@ -257,6 +285,8 @@ class Quoter:
                 log.warning("MODIFY %s coi=%s rejected: code=%s msg=%s", side, coi, resp.code, resp.message)
                 self._pending.pop(coi, None)
                 return
+            if coi in self._pending:
+                self._pending[coi].tx_hash = resp.tx_hash
         except Exception as exc:
             log.warning("MODIFY %s coi=%s failed: %s", side, coi, exc)
             self._pending.pop(coi, None)
@@ -279,6 +309,9 @@ class Quoter:
             if resp.code != 200:
                 log.warning("Cancel extra order %s rejected: %s %s", srv.order_index, resp.code, resp.message)
                 self._pending.pop(coi, None)
+                return
+            if coi in self._pending:
+                self._pending[coi].tx_hash = resp.tx_hash
         except Exception as exc:
             log.warning("Cancel extra order %s failed: %s", srv.order_index, exc)
             self._pending.pop(coi, None)

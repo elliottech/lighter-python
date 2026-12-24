@@ -46,6 +46,7 @@ async def run_subscription_ws(
                     msg_type = msg.get("type")
 
                     if msg_type == "connected":
+                        auth_token = pool.create_auth_token()
                         await ws.send(json.dumps({
                             "type": "subscribe",
                             "channel": f"market_stats/{config.market_index}",
@@ -53,7 +54,12 @@ async def run_subscription_ws(
                         await ws.send(json.dumps({
                             "type": "subscribe",
                             "channel": f"account_market/{config.market_index}/{config.account_index}",
-                            "auth": pool.create_auth_token(),
+                            "auth": auth_token,
+                        }))
+                        await ws.send(json.dumps({
+                            "type": "subscribe",
+                            "channel": f"account_tx/{config.account_index}",
+                            "auth": auth_token,
                         }))
                     elif msg_type == "ping":
                         await ws.send(json.dumps({"type": "pong"}))
@@ -69,6 +75,10 @@ async def run_subscription_ws(
                             await quoter.step()
                     elif msg_type == "update/account_market":
                         state.apply_update(msg)
+                        if not stop_event.is_set():
+                            await quoter.step()
+                    elif msg_type == "update/account_tx":
+                        quoter.on_tx_update(msg)
                         if not stop_event.is_set():
                             await quoter.step()
         except asyncio.CancelledError:

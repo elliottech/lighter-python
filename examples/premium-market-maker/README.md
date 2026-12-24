@@ -77,7 +77,7 @@ Two files, split by whether the value is secret:
 
 ## 5. State, quoting, WS feed & shutdown (`account_state.py`, `quoter.py`, `ws_feed.py`, `main.py`)
 
-- **`ws_feed.py`** opens one auto-reconnecting subscription WebSocket for `market_stats/<market>` (`mark_price`) and authenticated `account_market/<market>/<account>` (own open orders), resetting state on disconnect.
+- **`ws_feed.py`** opens one auto-reconnecting subscription WebSocket for `market_stats/<market>` (`mark_price`), authenticated `account_market/<market>/<account>` (own open orders), and authenticated `account_tx/<account>` (failed tx notifications), resetting state on disconnect.
 - **`account_state.py`** mirrors exchange-confirmed open orders (`ServerOrder`).
-- **`quoter.py`** tracks in-flight order states via `OrderStatus` (`OPEN`, `CREATING`, `MODIFYING`, `CANCELING`) with 10s timeout rollback, cancels extra open orders beyond 1 bid / 1 ask, and quotes `mark_price ± spread_usd` concurrently using `ORDER_TIME_IN_FORCE_POST_ONLY`, `SELF_TRADE_BEHAVIOR_REDUCE`, market min-base/min-quote clamping, modify initial-size math (`server_initial + (wanted_remaining - server_remaining)`), and monotonic microsecond `order_version`.
+- **`quoter.py`** tracks in-flight order states via `OrderStatus` (`OPEN`, `CREATING`, `MODIFYING`, `CANCELING`), rolls back immediately on `account_tx` failures (with a 10s deadline fallback), cancels extra open orders beyond 1 bid / 1 ask, and quotes `mark_price ± spread_usd` concurrently using `ORDER_TIME_IN_FORCE_POST_ONLY`, `SELF_TRADE_BEHAVIOR_REDUCE`, market min-base/min-quote clamping, modify initial-size math (`server_initial + (wanted_remaining - server_remaining)`), and monotonic microsecond `order_version`.
 - On `SIGINT`/`SIGTERM`, `main.py` sends an immediate `cancel_all_orders`, waits up to 5s for orders to clear, and closes the client.
