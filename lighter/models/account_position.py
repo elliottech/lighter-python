@@ -17,7 +17,7 @@ import pprint
 import re  # noqa: F401
 import json
 
-from pydantic import BaseModel, ConfigDict, StrictInt, StrictStr
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 from typing import Any, ClassVar, Dict, List, Optional
 from typing import Optional, Set
 from typing_extensions import Self
@@ -38,7 +38,7 @@ class AccountPosition(BaseModel):
     position_value: StrictStr
     unrealized_pnl: StrictStr
     realized_pnl: StrictStr
-    liquidation_price: StrictStr
+    liquidation_price: StrictStr = Field(description=" 0 without a position, and for portfolio margin accounts (account_trading_mode 2), which are liquidated as a whole: see maintenance_margin_ratio")
     total_funding_paid_out: Optional[StrictStr] = None
     margin_mode: StrictInt
     allocated_margin: StrictStr
@@ -104,7 +104,7 @@ class AccountPosition(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_construct(**{
+        _obj = cls.model_validate({
             "market_id": obj.get("market_id"),
             "symbol": obj.get("symbol"),
             "initial_margin_fraction": obj.get("initial_margin_fraction"),

@@ -17,13 +17,16 @@ import pprint
 import re  # noqa: F401
 import json
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr, field_validator
 from typing import Any, ClassVar, Dict, List, Optional
 from lighter.models.account_asset import AccountAsset
 from lighter.models.account_binary_options_position import AccountBinaryOptionsPosition
+from lighter.models.account_options_position import AccountOptionsPosition
 from lighter.models.account_position import AccountPosition
 from lighter.models.approved_integrator import ApprovedIntegrator
+from lighter.models.options_margin import OptionsMargin
 from lighter.models.pending_unlock import PendingUnlock
+from lighter.models.portfolio_risk import PortfolioRisk
 from lighter.models.public_pool_info import PublicPoolInfo
 from lighter.models.public_pool_share import PublicPoolShare
 from lighter.models.sub_account_metadata import SubAccountMetadata
@@ -54,8 +57,8 @@ class DetailedAccount(BaseModel):
     referral_points_percentage: StrictStr = Field(description=" Remove After FE uses L1 meta endpoint")
     positions: List[AccountPosition]
     assets: List[AccountAsset]
-    total_asset_value: StrictStr
-    cross_asset_value: StrictStr
+    total_asset_value: StrictStr = Field(description=" options legs at the oracle mark")
+    cross_asset_value: StrictStr = Field(description=" liquidation input: options legs at the risk engine's value (mark floored at intrinsic on the forward); for portfolio margin accounts the portfolio liquidation value (options at the mark, margin assets at their liquidation threshold)")
     pool_info: PublicPoolInfo
     shares: List[PublicPoolShare]
     created_at: StrictInt
@@ -69,8 +72,34 @@ class DetailedAccount(BaseModel):
     metadata: SubAccountMetadata
     agent_enabled: StrictBool
     bo_positions: Optional[List[AccountBinaryOptionsPosition]] = None
+    maintenance_margin_ratio: Optional[StrictStr] = Field(default=None, description=" cross_maintenance_margin_requirement / cross_asset_value; cross maintenance margin requirement / cross account value, both as liquidation uses them (options legs at the risk engine's value, see options_margin.engine_value; for portfolio margin accounts the portfolio maintenance margin over the portfolio liquidation value); liquidation at 1; 0 without a requirement; 100 (the cap) when the account value is at or below 0")
+    margin_warning: Optional[StrictStr] = Field(default=None, description=" from maintenance_margin_ratio: warning at 0.80 or more, critical at 0.95 or more (Liquidations Doc); computed on account updates, so it can lag mark moves between updates")
+    options_margin: Optional[OptionsMargin] = None
+    options_positions: Optional[List[AccountOptionsPosition]] = None
+    portfolio_risk: Optional[PortfolioRisk] = None
+    portfolio_risk_unavailable: Optional[StrictBool] = Field(default=None, description=" portfolio margin accounts only: true when the server could not compute the portfolio risk; then available_balance is 0, margin_warning is none, and the margin fields (cross_initial_margin_requirement, cross_maintenance_margin_requirement, cross_asset_value, maintenance_margin_ratio, options_margin engine_value, initial_margin and maintenance_margin) are empty, never standard margin values; portfolio_risk is left out")
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["code", "message", "account_type", "account_trading_mode", "index", "l1_address", "cancel_all_time", "total_order_count", "total_isolated_order_count", "pending_order_count", "available_balance", "status", "collateral", "account_index", "name", "description", "can_invite", "referral_points_percentage", "positions", "assets", "total_asset_value", "cross_asset_value", "pool_info", "shares", "created_at", "transaction_time", "pending_unlocks", "approved_integrators", "can_rfq", "cross_initial_margin_requirement", "cross_maintenance_margin_requirement", "can_rfq_market_ids", "metadata", "agent_enabled", "bo_positions"]
+    __properties: ClassVar[List[str]] = ["code", "message", "account_type", "account_trading_mode", "index", "l1_address", "cancel_all_time", "total_order_count", "total_isolated_order_count", "pending_order_count", "available_balance", "status", "collateral", "account_index", "name", "description", "can_invite", "referral_points_percentage", "positions", "assets", "total_asset_value", "cross_asset_value", "pool_info", "shares", "created_at", "transaction_time", "pending_unlocks", "approved_integrators", "can_rfq", "cross_initial_margin_requirement", "cross_maintenance_margin_requirement", "can_rfq_market_ids", "metadata", "agent_enabled", "bo_positions", "maintenance_margin_ratio", "margin_warning", "options_margin", "options_positions", "portfolio_risk", "portfolio_risk_unavailable"]
+
+    @field_validator('account_trading_mode')
+    def account_trading_mode_validate_enum(cls, value):
+        """Validates the enum"""
+        if value is None:
+            return value
+
+        if value not in set([0, 1, 2]):
+            raise ValueError("must be one of enum values (0, 1, 2)")
+        return value
+
+    @field_validator('margin_warning')
+    def margin_warning_validate_enum(cls, value):
+        """Validates the enum"""
+        if value is None:
+            return value
+
+        if value not in set(['none', 'warning', 'critical']):
+            raise ValueError("must be one of enum values ('none', 'warning', 'critical')")
+        return value
 
     model_config = ConfigDict(
         populate_by_name=True,
@@ -161,10 +190,28 @@ class DetailedAccount(BaseModel):
                 if _item:
                     _items.append(_item.to_dict())
             _dict['bo_positions'] = _items
+        # override the default output from pydantic by calling `to_dict()` of options_margin
+        if self.options_margin:
+            _dict['options_margin'] = self.options_margin.to_dict()
+        # override the default output from pydantic by calling `to_dict()` of each item in options_positions (list)
+        _items = []
+        if self.options_positions:
+            for _item in self.options_positions:
+                if _item:
+                    _items.append(_item.to_dict())
+            _dict['options_positions'] = _items
+        # override the default output from pydantic by calling `to_dict()` of portfolio_risk
+        if self.portfolio_risk:
+            _dict['portfolio_risk'] = self.portfolio_risk.to_dict()
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
+
+        # set to None if options_margin (nullable) is None
+        # and model_fields_set contains the field
+        if self.options_margin is None and "options_margin" in self.model_fields_set:
+            _dict['options_margin'] = None
 
         return _dict
 
@@ -177,7 +224,7 @@ class DetailedAccount(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_construct(**{
+        _obj = cls.model_validate({
             "code": obj.get("code"),
             "message": obj.get("message"),
             "account_type": obj.get("account_type"),
@@ -212,7 +259,13 @@ class DetailedAccount(BaseModel):
             "can_rfq_market_ids": obj.get("can_rfq_market_ids"),
             "metadata": SubAccountMetadata.from_dict(obj["metadata"]) if obj.get("metadata") is not None else None,
             "agent_enabled": obj.get("agent_enabled"),
-            "bo_positions": [AccountBinaryOptionsPosition.from_dict(_item) for _item in obj["bo_positions"]] if obj.get("bo_positions") is not None else None
+            "bo_positions": [AccountBinaryOptionsPosition.from_dict(_item) for _item in obj["bo_positions"]] if obj.get("bo_positions") is not None else None,
+            "maintenance_margin_ratio": obj.get("maintenance_margin_ratio"),
+            "margin_warning": obj.get("margin_warning"),
+            "options_margin": OptionsMargin.from_dict(obj["options_margin"]) if obj.get("options_margin") is not None else None,
+            "options_positions": [AccountOptionsPosition.from_dict(_item) for _item in obj["options_positions"]] if obj.get("options_positions") is not None else None,
+            "portfolio_risk": PortfolioRisk.from_dict(obj["portfolio_risk"]) if obj.get("portfolio_risk") is not None else None,
+            "portfolio_risk_unavailable": obj.get("portfolio_risk_unavailable")
         })
         # store additional fields in additional_properties
         for _key in obj.keys():

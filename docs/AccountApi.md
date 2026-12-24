@@ -18,6 +18,7 @@ Method | HTTP request | Description
 [**leases**](AccountApi.md#leases) | **GET** /api/v1/leases | leases
 [**liquidations**](AccountApi.md#liquidations) | **GET** /api/v1/liquidations | liquidations
 [**lit_lease**](AccountApi.md#lit_lease) | **POST** /api/v1/litLease | litLease
+[**mmp**](AccountApi.md#mmp) | **GET** /api/v1/mmp | mmp
 [**partner_stats**](AccountApi.md#partner_stats) | **GET** /api/v1/partnerStats | partnerStats
 [**pnl**](AccountApi.md#pnl) | **GET** /api/v1/pnl | pnl
 [**pnl_leaderboard**](AccountApi.md#pnl_leaderboard) | **GET** /api/v1/pnlLeaderboard | pnlLeaderboard
@@ -1043,6 +1044,83 @@ No authorization required
 ### HTTP request headers
 
  - **Content-Type**: application/x-www-form-urlencoded
+ - **Accept**: application/json
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | A successful response. |  -  |
+**400** | Bad request |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **mmp**
+> RespGetMMP mmp(account_index, system_asset_index=system_asset_index, symbol=symbol, authorization=authorization, auth=auth)
+
+mmp
+
+Get the account's market maker protection (MMP) configs, one per system asset it was set for; system_asset_index or symbol keeps one. Limits are decimal strings in natural units (the transaction carries quantity and delta limits scaled by 10^MMPDeltaDecimals and vega limits by 10^MMPVegaDecimals of the system asset); a limit of 0 is off.
+
+### Example
+
+
+```python
+import lighter
+from lighter.models.resp_get_mmp import RespGetMMP
+from lighter.rest import ApiException
+from pprint import pprint
+
+# Defining the host is optional and defaults to https://mainnet.zklighter.elliot.ai
+# See configuration.py for a list of all supported configuration parameters.
+configuration = lighter.Configuration(
+    host = "https://mainnet.zklighter.elliot.ai"
+)
+
+
+# Enter a context with an instance of the API client
+async with lighter.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = lighter.AccountApi(api_client)
+    account_index = 56 # int | 
+    system_asset_index = 56 # int |  keep one system asset, by index (optional)
+    symbol = 'symbol_example' # str |  keep one system asset, by symbol; if both are given they must name the same system asset (optional)
+    authorization = 'authorization_example' # str |  make required after integ is done (optional)
+    auth = 'auth_example' # str |  made optional to support header auth clients (optional)
+
+    try:
+        # mmp
+        api_response = await api_instance.mmp(account_index, system_asset_index=system_asset_index, symbol=symbol, authorization=authorization, auth=auth)
+        print("The response of AccountApi->mmp:\n")
+        pprint(api_response)
+    except Exception as e:
+        print("Exception when calling AccountApi->mmp: %s\n" % e)
+```
+
+
+
+### Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **account_index** | **int**|  | 
+ **system_asset_index** | **int**|  keep one system asset, by index | [optional] 
+ **symbol** | **str**|  keep one system asset, by symbol; if both are given they must name the same system asset | [optional] 
+ **authorization** | **str**|  make required after integ is done | [optional] 
+ **auth** | **str**|  made optional to support header auth clients | [optional] 
+
+### Return type
+
+[**RespGetMMP**](RespGetMMP.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
  - **Accept**: application/json
 
 ### HTTP response details

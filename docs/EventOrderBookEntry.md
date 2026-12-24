@@ -8,7 +8,7 @@ Name | Type | Description | Notes
 **symbol** | **str** |  | 
 **market_id** | **int** |  | 
 **market_type** | **str** |  | 
-**base_asset_id** | **int** |  | 
+**base_asset_id** | **int** |  options: the underlying asset | 
 **quote_asset_id** | **int** |  | 
 **status** | **str** |  waiting-for-settlement and settled are binary options only | 
 **taker_fee** | **str** |  | 
@@ -37,6 +37,10 @@ Name | Type | Description | Notes
 **size_decimals** | **int** |  | 
 **price_decimals** | **int** |  | 
 **stats** | [**BinaryOptionMarketStats**](BinaryOptionMarketStats.md) |  | 
+**mark_price** | **str** |  options only, oracle mark in price units; absent for other markets and without a mark | [optional] 
+**option_type** | **str** |  options only, absent for other markets | [optional] 
+**options_expiry_index** | **int** |  options only, OptionsExpiry slot; absent for other markets and for slot 0 | [optional] 
+**strike** | **str** |  options only, in price units, absent for other markets | [optional] 
 
 ## Example
 

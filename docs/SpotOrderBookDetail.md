@@ -8,7 +8,7 @@ Name | Type | Description | Notes
 **symbol** | **str** |  | 
 **market_id** | **int** |  | 
 **market_type** | **str** |  | 
-**base_asset_id** | **int** |  | 
+**base_asset_id** | **int** |  options: the underlying asset | 
 **quote_asset_id** | **int** |  | 
 **status** | **str** |  | 
 **taker_fee** | **str** |  | 
@@ -44,6 +44,10 @@ Name | Type | Description | Notes
 **operator_account_index** | **int** |  | 
 **is_frozen** | **bool** |  | 
 **open_interest** | **str** |  | 
+**mark_price** | **str** |  options only, oracle mark in price units; absent for other markets and without a mark | [optional] 
+**option_type** | **str** |  options only, absent for other markets | [optional] 
+**options_expiry_index** | **int** |  options only, OptionsExpiry slot; absent for other markets and for slot 0 | [optional] 
+**strike** | **str** |  options only, in price units, absent for other markets | [optional] 
 
 ## Example
 

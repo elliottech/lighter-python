@@ -90,6 +90,19 @@ class BinaryOptionsOperatorSettleMarketTxReq(ctypes.Structure):
     ]
 
 
+class SetMMPTxReq(ctypes.Structure):
+    _fields_ = [
+        ("SystemAssetIndex", ctypes.c_uint16),
+        ("WindowMs", ctypes.c_uint32),
+        ("FrozenTimeMs", ctypes.c_uint32),
+        ("QtyLimit", ctypes.c_longlong),
+        ("NetDeltaLimit", ctypes.c_longlong),
+        ("AbsDeltaLimit", ctypes.c_longlong),
+        ("NetVegaLimit", ctypes.c_longlong),
+        ("AbsVegaLimit", ctypes.c_longlong),
+    ]
+
+
 class StrOrErr(ctypes.Structure):
     _fields_ = [('str', ctypes.c_void_p), ('err', ctypes.c_void_p)]
 
@@ -170,7 +183,7 @@ def __populate_shared_library_functions(signer):
     signer.SignChangeECDSAPubKey.restype = SignedTxResponse
 
     signer.SignCreateOrder.argtypes = [ctypes.c_longlong, ctypes.c_longlong, ctypes.c_longlong, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
-                                            ctypes.c_int, ctypes.c_int, ctypes.c_longlong, ctypes.c_longlong, ctypes.c_int, ctypes.c_int, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_longlong, ctypes.c_int, ctypes.c_longlong]
+                                            ctypes.c_int, ctypes.c_int, ctypes.c_longlong, ctypes.c_longlong, ctypes.c_int, ctypes.c_int, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_longlong, ctypes.c_int, ctypes.c_longlong]
     signer.SignCreateOrder.restype = SignedTxResponse
 
     signer.SignCreateGroupedOrders.argtypes = [ctypes.c_uint8, ctypes.POINTER(CreateOrderTxReq), ctypes.c_int, ctypes.c_longlong, ctypes.c_int, ctypes.c_int, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_longlong, ctypes.c_int, ctypes.c_longlong]
@@ -242,6 +255,12 @@ def __populate_shared_library_functions(signer):
 
     signer.SignBinaryOptionsOperatorSettleMarket.argtypes = [ctypes.POINTER(BinaryOptionsOperatorSettleMarketTxReq), ctypes.c_uint8, ctypes.c_longlong, ctypes.c_int, ctypes.c_longlong]
     signer.SignBinaryOptionsOperatorSettleMarket.restype = SignedTxResponse
+
+    signer.SignSetMMP.argtypes = [ctypes.POINTER(SetMMPTxReq), ctypes.c_uint8, ctypes.c_longlong, ctypes.c_int, ctypes.c_longlong]
+    signer.SignSetMMP.restype = SignedTxResponse
+
+    signer.SignResetMMP.argtypes = [ctypes.c_uint16, ctypes.c_uint8, ctypes.c_longlong, ctypes.c_int, ctypes.c_longlong]
+    signer.SignResetMMP.restype = SignedTxResponse
 
     signer.Free.argtypes = [ctypes.c_void_p]
     signer.Free.restype = None
@@ -414,6 +433,10 @@ class SignerClient:
 
     ASSET_MARGIN_MODE_DISABLED = 0
     ASSET_MARGIN_MODE_ENABLED = 1
+
+    ACCOUNT_TRADING_MODE_CROSS = 0
+    ACCOUNT_TRADING_MODE_UNIFIED = 1
+    ACCOUNT_TRADING_MODE_UNIFIED_PORTFOLIO = 2
 
     ISOLATED_MARGIN_REMOVE_COLLATERAL = 0
     ISOLATED_MARGIN_ADD_COLLATERAL = 1
@@ -675,6 +698,7 @@ class SignerClient:
             integrator_maker_fee: int = 0,
             self_trade_behavior_mode: int = 0,
             self_trade_equality_mode: int = 0,
+            is_mmp: bool = False,
             skip_nonce: int = SKIP_NONCE_OFF,
             nonce: int = DEFAULT_NONCE,
             api_key_index: int = DEFAULT_API_KEY_INDEX
@@ -695,6 +719,7 @@ class SignerClient:
             integrator_maker_fee,
             self_trade_behavior_mode,
             self_trade_equality_mode,
+            int(is_mmp),
             skip_nonce,
             nonce,
             api_key_index,
@@ -892,6 +917,41 @@ class SignerClient:
         )
         return self.__decode_tx_info(self.signer.SignBinaryOptionsOperatorSettleMarket(ctypes.byref(req), skip_nonce, nonce, api_key_index, self.account_index))
 
+    def sign_set_mmp(
+            self,
+            system_asset_index: int,
+            window_ms: int,
+            frozen_time_ms: int,
+            qty_limit: int,
+            net_delta_limit: int,
+            abs_delta_limit: int,
+            net_vega_limit: int,
+            abs_vega_limit: int,
+            skip_nonce: int = SKIP_NONCE_OFF,
+            nonce: int = DEFAULT_NONCE,
+            api_key_index: int = DEFAULT_API_KEY_INDEX,
+    ) -> Union[Tuple[str, str, str, None], Tuple[None, None, None, str]]:
+        req = SetMMPTxReq(
+            SystemAssetIndex=system_asset_index,
+            WindowMs=window_ms,
+            FrozenTimeMs=frozen_time_ms,
+            QtyLimit=qty_limit,
+            NetDeltaLimit=net_delta_limit,
+            AbsDeltaLimit=abs_delta_limit,
+            NetVegaLimit=net_vega_limit,
+            AbsVegaLimit=abs_vega_limit,
+        )
+        return self.__decode_tx_info(self.signer.SignSetMMP(ctypes.byref(req), skip_nonce, nonce, api_key_index, self.account_index))
+
+    def sign_reset_mmp(
+            self,
+            system_asset_index: int,
+            skip_nonce: int = SKIP_NONCE_OFF,
+            nonce: int = DEFAULT_NONCE,
+            api_key_index: int = DEFAULT_API_KEY_INDEX,
+    ) -> Union[Tuple[str, str, str, None], Tuple[None, None, None, str]]:
+        return self.__decode_tx_info(self.signer.SignResetMMP(system_asset_index, skip_nonce, nonce, api_key_index, self.account_index))
+
     @process_api_key_and_nonce
     async def create_order(
             self,
@@ -911,6 +971,7 @@ class SignerClient:
             integrator_maker_fee: int = 0,
             self_trade_behavior_mode: int = 0,
             self_trade_equality_mode: int = 0,
+            is_mmp: bool = False,
             skip_nonce : int = SKIP_NONCE_OFF,
             nonce: int = DEFAULT_NONCE,
             api_key_index: int = DEFAULT_API_KEY_INDEX
@@ -931,6 +992,7 @@ class SignerClient:
             integrator_maker_fee=integrator_maker_fee,
             self_trade_behavior_mode=self_trade_behavior_mode,
             self_trade_equality_mode=self_trade_equality_mode,
+            is_mmp=is_mmp,
             skip_nonce=skip_nonce,
             nonce=nonce,
             api_key_index=api_key_index,
@@ -1646,6 +1708,58 @@ class SignerClient:
     async def binary_options_operator_settle_market(self, market_slot: int, market_index: int, settlement_price: int, is_refund: int, skip_nonce: int = SKIP_NONCE_OFF, nonce: int = DEFAULT_NONCE, api_key_index: int = DEFAULT_API_KEY_INDEX):
         tx_type, tx_info, tx_hash, error = self.sign_binary_options_operator_settle_market(
             market_slot, market_index, settlement_price, is_refund, skip_nonce, nonce, api_key_index
+        )
+        if error is not None:
+            return None, None, error
+        api_response = await self.send_tx(tx_type=tx_type, tx_info=tx_info)
+        return tx_info, api_response, None
+
+    @process_api_key_and_nonce
+    async def set_mmp(
+            self,
+            system_asset_index: int,
+            window_ms: int,
+            frozen_time_ms: int,
+            qty_limit: int,
+            net_delta_limit: int,
+            abs_delta_limit: int,
+            net_vega_limit: int,
+            abs_vega_limit: int,
+            skip_nonce: int = SKIP_NONCE_OFF,
+            nonce: int = DEFAULT_NONCE,
+            api_key_index: int = DEFAULT_API_KEY_INDEX,
+    ):
+        tx_type, tx_info, tx_hash, error = self.sign_set_mmp(
+            system_asset_index,
+            window_ms,
+            frozen_time_ms,
+            qty_limit,
+            net_delta_limit,
+            abs_delta_limit,
+            net_vega_limit,
+            abs_vega_limit,
+            skip_nonce,
+            nonce,
+            api_key_index,
+        )
+        if error is not None:
+            return None, None, error
+        api_response = await self.send_tx(tx_type=tx_type, tx_info=tx_info)
+        return tx_info, api_response, None
+
+    @process_api_key_and_nonce
+    async def reset_mmp(
+            self,
+            system_asset_index: int,
+            skip_nonce: int = SKIP_NONCE_OFF,
+            nonce: int = DEFAULT_NONCE,
+            api_key_index: int = DEFAULT_API_KEY_INDEX,
+    ):
+        tx_type, tx_info, tx_hash, error = self.sign_reset_mmp(
+            system_asset_index,
+            skip_nonce,
+            nonce,
+            api_key_index,
         )
         if error is not None:
             return None, None, error

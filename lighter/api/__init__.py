@@ -11,6 +11,7 @@ from lighter.api.funding_api import FundingApi
 from lighter.api.info_api import InfoApi
 from lighter.api.livepoints_api import LivepointsApi
 from lighter.api.notification_api import NotificationApi
+from lighter.api.options_api import OptionsApi
 from lighter.api.order_api import OrderApi
 from lighter.api.portfolio_api import PortfolioApi
 from lighter.api.referral_api import ReferralApi

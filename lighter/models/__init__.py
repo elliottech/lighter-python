@@ -173,6 +173,25 @@ from lighter.models.validator_info import ValidatorInfo
 from lighter.models.withdraw_history import WithdrawHistory
 from lighter.models.withdraw_history_item import WithdrawHistoryItem
 from lighter.models.zk_lighter_info import ZkLighterInfo
+from lighter.models.account_mmp import AccountMMP
+from lighter.models.account_options_position import AccountOptionsPosition
+from lighter.models.options_expiry_detail import OptionsExpiryDetail
+from lighter.models.options_margin import OptionsMargin
+from lighter.models.options_market_stats import OptionsMarketStats
+from lighter.models.options_order_book_entry import OptionsOrderBookEntry
+from lighter.models.options_risk_params import OptionsRiskParams
+from lighter.models.options_tick_size_step import OptionsTickSizeStep
+from lighter.models.options_underlying import OptionsUnderlying
+from lighter.models.portfolio_asset_risk import PortfolioAssetRisk
+from lighter.models.portfolio_risk import PortfolioRisk
+from lighter.models.portfolio_scenario import PortfolioScenario
+from lighter.models.portfolio_scenario_asset import PortfolioScenarioAsset
+from lighter.models.portfolio_scenario_position import PortfolioScenarioPosition
+from lighter.models.resp_get_mmp import RespGetMMP
+from lighter.models.resp_get_options_expiries import RespGetOptionsExpiries
+from lighter.models.resp_get_options_underlyings import RespGetOptionsUnderlyings
+from lighter.models.resp_get_portfolio_scenarios import RespGetPortfolioScenarios
+from lighter.models.resp_get_trading_mode_preview import RespGetTradingModePreview
 
 # manual additions
 from lighter.models.ws_account_assets import WSAccountAssets

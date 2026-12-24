@@ -18,7 +18,7 @@ import re  # noqa: F401
 import json
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr, field_validator
-from typing import Any, ClassVar, Dict, List
+from typing import Any, ClassVar, Dict, List, Optional
 from lighter.models.binary_option_market_stats import BinaryOptionMarketStats
 from typing import Optional, Set
 from typing_extensions import Self
@@ -30,7 +30,7 @@ class EventOrderBookEntry(BaseModel):
     symbol: StrictStr
     market_id: StrictInt
     market_type: StrictStr
-    base_asset_id: StrictInt
+    base_asset_id: StrictInt = Field(description=" options: the underlying asset")
     quote_asset_id: StrictInt
     status: StrictStr = Field(description=" waiting-for-settlement and settled are binary options only")
     taker_fee: StrictStr
@@ -59,14 +59,18 @@ class EventOrderBookEntry(BaseModel):
     size_decimals: StrictInt
     price_decimals: StrictInt
     stats: BinaryOptionMarketStats
+    mark_price: Optional[StrictStr] = Field(default=None, description=" options only, oracle mark in price units; absent for other markets and without a mark")
+    option_type: Optional[StrictStr] = Field(default=None, description=" options only, absent for other markets")
+    options_expiry_index: Optional[StrictInt] = Field(default=None, description=" options only, OptionsExpiry slot; absent for other markets and for slot 0")
+    strike: Optional[StrictStr] = Field(default=None, description=" options only, in price units, absent for other markets")
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["symbol", "market_id", "market_type", "base_asset_id", "quote_asset_id", "status", "taker_fee", "is_taker_fee_enabled", "maker_fee", "is_maker_fee_enabled", "liquidation_fee", "min_base_amount", "min_quote_amount", "order_quote_limit", "supported_size_decimals", "supported_price_decimals", "supported_quote_decimals", "created_at", "multiplier", "start_timestamp", "end_timestamp", "open_interest", "outcome", "operator_account_index", "settlement_cap", "settlement_type", "settlement_price", "default_price", "is_frozen", "size_decimals", "price_decimals", "stats"]
+    __properties: ClassVar[List[str]] = ["symbol", "market_id", "market_type", "base_asset_id", "quote_asset_id", "status", "taker_fee", "is_taker_fee_enabled", "maker_fee", "is_maker_fee_enabled", "liquidation_fee", "min_base_amount", "min_quote_amount", "order_quote_limit", "supported_size_decimals", "supported_price_decimals", "supported_quote_decimals", "created_at", "multiplier", "start_timestamp", "end_timestamp", "open_interest", "outcome", "operator_account_index", "settlement_cap", "settlement_type", "settlement_price", "default_price", "is_frozen", "size_decimals", "price_decimals", "stats", "mark_price", "option_type", "options_expiry_index", "strike"]
 
     @field_validator('market_type')
     def market_type_validate_enum(cls, value):
         """Validates the enum"""
-        if value not in set(['perp', 'spot', 'binary_options']):
-            raise ValueError("must be one of enum values ('perp', 'spot', 'binary_options')")
+        if value not in set(['perp', 'spot', 'binary_options', 'options_call', 'options_put']):
+            raise ValueError("must be one of enum values ('perp', 'spot', 'binary_options', 'options_call', 'options_put')")
         return value
 
     @field_validator('status')
@@ -88,6 +92,16 @@ class EventOrderBookEntry(BaseModel):
         """Validates the enum"""
         if value not in set([0, 1]):
             raise ValueError("must be one of enum values (0, 1)")
+        return value
+
+    @field_validator('option_type')
+    def option_type_validate_enum(cls, value):
+        """Validates the enum"""
+        if value is None:
+            return value
+
+        if value not in set(['call', 'put']):
+            raise ValueError("must be one of enum values ('call', 'put')")
         return value
 
     model_config = ConfigDict(
@@ -139,6 +153,11 @@ class EventOrderBookEntry(BaseModel):
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
+        # set to None if mark_price (nullable) is None
+        # and model_fields_set contains the field
+        if self.mark_price is None and "mark_price" in self.model_fields_set:
+            _dict['mark_price'] = None
+
         return _dict
 
     @classmethod
@@ -150,7 +169,7 @@ class EventOrderBookEntry(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_construct(**{
+        _obj = cls.model_validate({
             "symbol": obj.get("symbol"),
             "market_id": obj.get("market_id"),
             "market_type": obj.get("market_type"),
@@ -182,7 +201,11 @@ class EventOrderBookEntry(BaseModel):
             "is_frozen": obj.get("is_frozen"),
             "size_decimals": obj.get("size_decimals"),
             "price_decimals": obj.get("price_decimals"),
-            "stats": BinaryOptionMarketStats.from_dict(obj["stats"]) if obj.get("stats") is not None else None
+            "stats": BinaryOptionMarketStats.from_dict(obj["stats"]) if obj.get("stats") is not None else None,
+            "mark_price": obj.get("mark_price"),
+            "option_type": obj.get("option_type"),
+            "options_expiry_index": obj.get("options_expiry_index"),
+            "strike": obj.get("strike")
         })
         # store additional fields in additional_properties
         for _key in obj.keys():
