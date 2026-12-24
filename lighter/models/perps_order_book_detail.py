@@ -17,8 +17,8 @@ import pprint
 import re  # noqa: F401
 import json
 
-from pydantic import BaseModel, ConfigDict, StrictBool, StrictFloat, StrictInt, StrictStr, field_validator
-from typing import Any, ClassVar, Dict, List, Union
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr, field_validator
+from typing import Any, ClassVar, Dict, List, Optional, Union
 from lighter.models.market_config import MarketConfig
 from typing import Optional, Set
 from typing_extensions import Self
@@ -30,7 +30,7 @@ class PerpsOrderBookDetail(BaseModel):
     symbol: StrictStr
     market_id: StrictInt
     market_type: StrictStr
-    base_asset_id: StrictInt
+    base_asset_id: StrictInt = Field(description=" options: the underlying asset")
     quote_asset_id: StrictInt
     status: StrictStr
     taker_fee: StrictStr
@@ -80,14 +80,17 @@ class PerpsOrderBookDetail(BaseModel):
     default_price: StrictInt
     operator_account_index: StrictInt
     is_frozen: StrictBool
+    option_type: Optional[StrictStr] = Field(default=None, description=" options only, absent for other markets")
+    options_expiry_index: Optional[StrictInt] = Field(default=None, description=" options only, OptionsExpiry slot; absent for other markets and for slot 0")
+    strike: Optional[StrictStr] = Field(default=None, description=" options only, in price units, absent for other markets")
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["symbol", "market_id", "market_type", "base_asset_id", "quote_asset_id", "status", "taker_fee", "maker_fee", "liquidation_fee", "min_base_amount", "min_quote_amount", "supported_size_decimals", "supported_price_decimals", "supported_quote_decimals", "order_quote_limit", "size_decimals", "price_decimals", "quote_multiplier", "default_initial_margin_fraction", "min_initial_margin_fraction", "maintenance_margin_fraction", "closeout_margin_fraction", "last_trade_price", "daily_trades_count", "daily_base_token_volume", "daily_quote_token_volume", "daily_price_low", "daily_price_high", "daily_price_change", "open_interest", "daily_chart", "market_config", "strategy_index", "is_maker_fee_enabled", "is_taker_fee_enabled", "funding_clamp_small", "funding_clamp_big", "base_interest_rate", "created_at", "mark_price", "index_price", "multiplier", "market_flags", "funding_premium_multiplier", "start_timestamp", "end_timestamp", "settlement_type", "settlement_price", "settlement_cap", "outcome", "default_price", "operator_account_index", "is_frozen"]
+    __properties: ClassVar[List[str]] = ["symbol", "market_id", "market_type", "base_asset_id", "quote_asset_id", "status", "taker_fee", "maker_fee", "liquidation_fee", "min_base_amount", "min_quote_amount", "supported_size_decimals", "supported_price_decimals", "supported_quote_decimals", "order_quote_limit", "size_decimals", "price_decimals", "quote_multiplier", "default_initial_margin_fraction", "min_initial_margin_fraction", "maintenance_margin_fraction", "closeout_margin_fraction", "last_trade_price", "daily_trades_count", "daily_base_token_volume", "daily_quote_token_volume", "daily_price_low", "daily_price_high", "daily_price_change", "open_interest", "daily_chart", "market_config", "strategy_index", "is_maker_fee_enabled", "is_taker_fee_enabled", "funding_clamp_small", "funding_clamp_big", "base_interest_rate", "created_at", "mark_price", "index_price", "multiplier", "market_flags", "funding_premium_multiplier", "start_timestamp", "end_timestamp", "settlement_type", "settlement_price", "settlement_cap", "outcome", "default_price", "operator_account_index", "is_frozen", "option_type", "options_expiry_index", "strike"]
 
     @field_validator('market_type')
     def market_type_validate_enum(cls, value):
         """Validates the enum"""
-        if value not in set(['perp', 'spot', 'binary_options']):
-            raise ValueError("must be one of enum values ('perp', 'spot', 'binary_options')")
+        if value not in set(['perp', 'spot', 'binary_options', 'options_call', 'options_put']):
+            raise ValueError("must be one of enum values ('perp', 'spot', 'binary_options', 'options_call', 'options_put')")
         return value
 
     @field_validator('status')
@@ -109,6 +112,16 @@ class PerpsOrderBookDetail(BaseModel):
         """Validates the enum"""
         if value not in set([0, 1, 2]):
             raise ValueError("must be one of enum values (0, 1, 2)")
+        return value
+
+    @field_validator('option_type')
+    def option_type_validate_enum(cls, value):
+        """Validates the enum"""
+        if value is None:
+            return value
+
+        if value not in set(['call', 'put']):
+            raise ValueError("must be one of enum values ('call', 'put')")
         return value
 
     model_config = ConfigDict(
@@ -171,7 +184,7 @@ class PerpsOrderBookDetail(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_construct(**{
+        _obj = cls.model_validate({
             "symbol": obj.get("symbol"),
             "market_id": obj.get("market_id"),
             "market_type": obj.get("market_type"),
@@ -224,7 +237,10 @@ class PerpsOrderBookDetail(BaseModel):
             "outcome": obj.get("outcome"),
             "default_price": obj.get("default_price"),
             "operator_account_index": obj.get("operator_account_index"),
-            "is_frozen": obj.get("is_frozen")
+            "is_frozen": obj.get("is_frozen"),
+            "option_type": obj.get("option_type"),
+            "options_expiry_index": obj.get("options_expiry_index"),
+            "strike": obj.get("strike")
         })
         # store additional fields in additional_properties
         for _key in obj.keys():

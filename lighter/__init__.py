@@ -27,6 +27,7 @@ from lighter.api.funding_api import FundingApi
 from lighter.api.info_api import InfoApi
 from lighter.api.livepoints_api import LivepointsApi
 from lighter.api.notification_api import NotificationApi
+from lighter.api.options_api import OptionsApi
 from lighter.api.order_api import OrderApi
 from lighter.api.portfolio_api import PortfolioApi
 from lighter.api.referral_api import ReferralApi
@@ -209,5 +210,24 @@ from lighter.models.zk_lighter_info import ZkLighterInfo
 from lighter.endpoint_profiles import  (EndpointProfile, MAINNET, ROBINHOOD, TESTNET, ROBINHOOD_TESTNET, DEFAULT_ENDPOINT_PROFILE, ENDPOINT_PROFILES, get_endpoint_profile, construct_endpoint_profile)
 
 # manual additions
+from lighter.models.account_mmp import AccountMMP
+from lighter.models.account_options_position import AccountOptionsPosition
+from lighter.models.options_expiry_detail import OptionsExpiryDetail
+from lighter.models.options_margin import OptionsMargin
+from lighter.models.options_market_stats import OptionsMarketStats
+from lighter.models.options_order_book_entry import OptionsOrderBookEntry
+from lighter.models.options_risk_params import OptionsRiskParams
+from lighter.models.options_tick_size_step import OptionsTickSizeStep
+from lighter.models.options_underlying import OptionsUnderlying
+from lighter.models.portfolio_asset_risk import PortfolioAssetRisk
+from lighter.models.portfolio_risk import PortfolioRisk
+from lighter.models.portfolio_scenario import PortfolioScenario
+from lighter.models.portfolio_scenario_asset import PortfolioScenarioAsset
+from lighter.models.portfolio_scenario_position import PortfolioScenarioPosition
+from lighter.models.resp_get_mmp import RespGetMMP
+from lighter.models.resp_get_options_expiries import RespGetOptionsExpiries
+from lighter.models.resp_get_options_underlyings import RespGetOptionsUnderlyings
+from lighter.models.resp_get_portfolio_scenarios import RespGetPortfolioScenarios
+from lighter.models.resp_get_trading_mode_preview import RespGetTradingModePreview
 from lighter.ws_client import WsClient
 from lighter.signer_client import SignerClient, create_api_key, create_schnorr_api_key
