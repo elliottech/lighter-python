@@ -3903,7 +3903,7 @@
               "minimum": 1,
               "maximum": 100
             },
-            "description": "Number of results to return (1–100, default 20)"
+            "description": "Number of results to return (1\u2013100, default 20)"
           }
         ],
         "responses": {
@@ -3937,7 +3937,7 @@
         "tags": [
           "account"
         ],
-        "description": "Submit a LIT lease transfer. The server calculates the required fee based on lease_amount and duration_days, then executes the transfer. Fee formula (integer arithmetic): fee = lease_amount × (annual_rate × 100) × duration_days / (360 × 10000).",
+        "description": "Submit a LIT lease transfer. The server calculates the required fee based on lease_amount and duration_days, then executes the transfer. Fee formula (integer arithmetic): fee = lease_amount \u00d7 (annual_rate \u00d7 100) \u00d7 duration_days / (360 \u00d7 10000).",
         "parameters": [
           {
             "name": "authorization",
@@ -5734,7 +5734,8 @@
                 "all",
                 "bo",
                 "perps",
-                "spot"
+                "spot",
+                "opt"
               ],
               "default": "all"
             }
@@ -5810,6 +5811,319 @@
           }
         }
       }
+    },
+    "/api/v1/mmp": {
+      "get": {
+        "summary": "mmp",
+        "description": "Get the account's market maker protection (MMP) configs, one per system asset it was set for; system_asset_index or symbol keeps one. Limits are decimal strings in natural units (the transaction carries quantity and delta limits scaled by 10^MMPDeltaDecimals and vega limits by 10^MMPVegaDecimals of the system asset); a limit of 0 is off.",
+        "operationId": "mmp",
+        "tags": [
+          "account"
+        ],
+        "parameters": [
+          {
+            "name": "account_index",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "system_asset_index",
+            "in": "query",
+            "description": " keep one system asset, by index",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "uin16"
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "description": " keep one system asset, by symbol; if both are given they must name the same system asset",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "description": " make required after integ is done",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "auth",
+            "in": "query",
+            "description": " made optional to support header auth clients",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespGetMMP"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCode"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/optionsExpiries": {
+      "get": {
+        "summary": "optionsExpiries",
+        "description": "Get options expiries with every call and put market and its stats. status defaults to active (not yet settled). market_ids accepts up to 50 comma-separated positive IDs, returns each related expiry once with all its markets, and cannot be combined with symbol, expiry_ts, status or cursor. Active and all sort by expiry ascending, settled descending; cursor is the opaque next_cursor of the previous page.",
+        "operationId": "optionsExpiries",
+        "tags": [
+          "options"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expiry_ts",
+            "in": "query",
+            "description": " ms",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "market_ids",
+            "in": "query",
+            "description": " comma-separated positive IDs, max 50",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "settled",
+                "all"
+              ],
+              "default": "active"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": " opaque, from next_cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespGetOptionsExpiries"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCode"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/optionsUnderlyings": {
+      "get": {
+        "summary": "optionsUnderlyings",
+        "description": "Get options underlyings with their index price and standard-margin risk parameters",
+        "operationId": "optionsUnderlyings",
+        "tags": [
+          "options"
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespGetOptionsUnderlyings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCode"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolioScenarios": {
+      "get": {
+        "summary": "portfolioScenarios",
+        "description": "Get the portfolio margin scenario grid of an account: per system asset, the P/L of every shock scenario the engine uses for the portfolio margin requirement, the worst one, and each position's share. Accounts not in portfolio mode get the grid they would have in it.",
+        "operationId": "portfolioScenarios",
+        "tags": [
+          "options"
+        ],
+        "parameters": [
+          {
+            "name": "account_index",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespGetPortfolioScenarios"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCode"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tradingModePreview": {
+      "get": {
+        "summary": "tradingModePreview",
+        "description": "Preview a switch between unified (standard margin) and portfolio margin: the account's value, requirements and available balance in the target mode, whether it meets the initial margin there, and what the engine's switch checks would reject.",
+        "operationId": "tradingModePreview",
+        "tags": [
+          "options"
+        ],
+        "parameters": [
+          {
+            "name": "account_index",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "target_mode",
+            "in": "query",
+            "description": " Unified:1, UnifiedPortfolio:2",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "uint8"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespGetTradingModePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCode"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "servers": [
@@ -5847,7 +6161,12 @@
             "type": "integer",
             "format": "uint8",
             "example": "1",
-            "description": "Classic=0 and Unified=1"
+            "description": "Classic=0 and Unified=1",
+            "enum": [
+              0,
+              1,
+              2
+            ]
           },
           "index": {
             "type": "integer",
@@ -6239,7 +6558,8 @@
           },
           "liquidation_price": {
             "type": "string",
-            "example": "3024.66"
+            "example": "3024.66",
+            "description": " 0 without a position, and for portfolio margin accounts (account_trading_mode 2), which are liquidated as a whole: see maintenance_margin_ratio"
           },
           "total_funding_paid_out": {
             "type": "string",
@@ -6901,7 +7221,12 @@
             "type": "integer",
             "format": "uint8",
             "example": "1",
-            "description": "Classic=0 and Unified=1"
+            "description": "Classic=0 and Unified=1",
+            "enum": [
+              0,
+              1,
+              2
+            ]
           },
           "index": {
             "type": "integer",
@@ -6978,11 +7303,13 @@
           },
           "total_asset_value": {
             "type": "string",
-            "example": "19995"
+            "example": "19995",
+            "description": " options legs at the oracle mark"
           },
           "cross_asset_value": {
             "type": "string",
-            "example": "19995"
+            "example": "19995",
+            "description": " liquidation input: options legs at the risk engine's value (mark floored at intrinsic on the forward); for portfolio margin accounts the portfolio liquidation value (options at the mark, margin assets at their liquidation threshold)"
           },
           "pool_info": {
             "$ref": "#/components/schemas/PublicPoolInfo"
@@ -7043,6 +7370,43 @@
             "items": {
               "$ref": "#/components/schemas/AccountBinaryOptionsPosition"
             }
+          },
+          "maintenance_margin_ratio": {
+            "type": "string",
+            "example": "0.4200",
+            "description": " cross_maintenance_margin_requirement / cross_asset_value; cross maintenance margin requirement / cross account value, both as liquidation uses them (options legs at the risk engine's value, see options_margin.engine_value; for portfolio margin accounts the portfolio maintenance margin over the portfolio liquidation value); liquidation at 1; 0 without a requirement; 100 (the cap) when the account value is at or below 0"
+          },
+          "margin_warning": {
+            "type": "string",
+            "enum": [
+              "none",
+              "warning",
+              "critical"
+            ],
+            "description": " from maintenance_margin_ratio: warning at 0.80 or more, critical at 0.95 or more (Liquidations Doc); computed on account updates, so it can lag mark moves between updates"
+          },
+          "options_margin": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OptionsMargin"
+              }
+            ],
+            "nullable": true
+          },
+          "options_positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountOptionsPosition"
+            }
+          },
+          "portfolio_risk": {
+            "$ref": "#/components/schemas/PortfolioRisk",
+            "description": " Only for portfolio margin accounts (account_trading_mode 2)"
+          },
+          "portfolio_risk_unavailable": {
+            "type": "boolean",
+            "format": "boolean",
+            "description": " portfolio margin accounts only: true when the server could not compute the portfolio risk; then available_balance is 0, margin_warning is none, and the margin fields (cross_initial_margin_requirement, cross_maintenance_margin_requirement, cross_asset_value, maintenance_margin_ratio, options_margin engine_value, initial_margin and maintenance_margin) are empty, never standard margin values; portfolio_risk is left out"
           }
         },
         "title": "DetailedAccount",
@@ -7839,7 +8203,8 @@
               "canceled-oco",
               "canceled-child",
               "canceled-liquidation",
-              "canceled-invalid-balance"
+              "canceled-invalid-balance",
+              "canceled-mmp"
             ]
           },
           "trigger_status": {
@@ -7931,8 +8296,14 @@
             "enum": [
               "spot",
               "bo",
-              "perps"
+              "perps",
+              "options"
             ]
+          },
+          "mmp_version": {
+            "type": "integer",
+            "format": "int32",
+            "example": "3"
           }
         },
         "title": "Order",
@@ -7998,13 +8369,16 @@
             "enum": [
               "perp",
               "spot",
-              "binary_options"
+              "binary_options",
+              "options_call",
+              "options_put"
             ]
           },
           "base_asset_id": {
             "type": "integer",
             "format": "int16",
-            "example": 0
+            "example": 0,
+            "description": " options: the underlying asset"
           },
           "quote_asset_id": {
             "type": "integer",
@@ -8140,6 +8514,31 @@
           "open_interest": {
             "type": "string",
             "example": "93.0"
+          },
+          "mark_price": {
+            "type": "string",
+            "example": "120.5",
+            "description": " options only, oracle mark in price units; absent for other markets and without a mark",
+            "nullable": true
+          },
+          "option_type": {
+            "type": "string",
+            "enum": [
+              "call",
+              "put"
+            ],
+            "description": " options only, absent for other markets"
+          },
+          "options_expiry_index": {
+            "type": "integer",
+            "format": "int16",
+            "example": "12",
+            "description": " options only, OptionsExpiry slot; absent for other markets and for slot 0"
+          },
+          "strike": {
+            "type": "string",
+            "example": "3000.0",
+            "description": " options only, in price units, absent for other markets"
           }
         },
         "title": "OrderBook",
@@ -8193,13 +8592,16 @@
             "enum": [
               "perp",
               "spot",
-              "binary_options"
+              "binary_options",
+              "options_call",
+              "options_put"
             ]
           },
           "base_asset_id": {
             "type": "integer",
             "format": "int16",
-            "example": 0
+            "example": 0,
+            "description": " options: the underlying asset"
           },
           "quote_asset_id": {
             "type": "integer",
@@ -8450,6 +8852,25 @@
           "is_frozen": {
             "type": "boolean",
             "example": false
+          },
+          "option_type": {
+            "type": "string",
+            "enum": [
+              "call",
+              "put"
+            ],
+            "description": " options only, absent for other markets"
+          },
+          "options_expiry_index": {
+            "type": "integer",
+            "format": "int16",
+            "example": "12",
+            "description": " options only, OptionsExpiry slot; absent for other markets and for slot 0"
+          },
+          "strike": {
+            "type": "string",
+            "example": "3000.0",
+            "description": " options only, in price units, absent for other markets"
           }
         },
         "title": "PerpsOrderBookDetail",
@@ -8558,13 +8979,16 @@
             "enum": [
               "perp",
               "spot",
-              "binary_options"
+              "binary_options",
+              "options_call",
+              "options_put"
             ]
           },
           "base_asset_id": {
             "type": "integer",
             "format": "int16",
-            "example": 1
+            "example": 1,
+            "description": " options: the underlying asset"
           },
           "quote_asset_id": {
             "type": "integer",
@@ -8753,6 +9177,31 @@
           "open_interest": {
             "type": "string",
             "example": "93.0"
+          },
+          "mark_price": {
+            "type": "string",
+            "example": "120.5",
+            "description": " options only, oracle mark in price units; absent for other markets and without a mark",
+            "nullable": true
+          },
+          "option_type": {
+            "type": "string",
+            "enum": [
+              "call",
+              "put"
+            ],
+            "description": " options only, absent for other markets"
+          },
+          "options_expiry_index": {
+            "type": "integer",
+            "format": "int16",
+            "example": "12",
+            "description": " options only, OptionsExpiry slot; absent for other markets and for slot 0"
+          },
+          "strike": {
+            "type": "string",
+            "example": "3000.0",
+            "description": " options only, in price units, absent for other markets"
           }
         },
         "title": "SpotOrderBookDetail",
@@ -10136,7 +10585,8 @@
             "enum": [
               "spot",
               "bo",
-              "perps"
+              "perps",
+              "options"
             ]
           }
         },
@@ -13182,13 +13632,16 @@
             "enum": [
               "perp",
               "spot",
-              "binary_options"
+              "binary_options",
+              "options_call",
+              "options_put"
             ]
           },
           "base_asset_id": {
             "type": "integer",
             "format": "int16",
-            "example": "1"
+            "example": "1",
+            "description": " options: the underlying asset"
           },
           "quote_asset_id": {
             "type": "integer",
@@ -13340,6 +13793,31 @@
           },
           "stats": {
             "$ref": "#/components/schemas/BinaryOptionMarketStats"
+          },
+          "mark_price": {
+            "type": "string",
+            "example": "120.5",
+            "description": " options only, oracle mark in price units; absent for other markets and without a mark",
+            "nullable": true
+          },
+          "option_type": {
+            "type": "string",
+            "enum": [
+              "call",
+              "put"
+            ],
+            "description": " options only, absent for other markets"
+          },
+          "options_expiry_index": {
+            "type": "integer",
+            "format": "int16",
+            "example": "12",
+            "description": " options only, OptionsExpiry slot; absent for other markets and for slot 0"
+          },
+          "strike": {
+            "type": "string",
+            "example": "3000.0",
+            "description": " options only, in price units, absent for other markets"
           }
         },
         "title": "EventOrderBookEntry",
@@ -13979,6 +14457,1556 @@
           "valid_until",
           "timestamp",
           "signature"
+        ]
+      },
+      "AccountMMP": {
+        "type": "object",
+        "properties": {
+          "system_asset_index": {
+            "type": "integer",
+            "format": "uin16",
+            "example": "1"
+          },
+          "symbol": {
+            "type": "string",
+            "example": "BTC"
+          },
+          "enabled": {
+            "type": "boolean",
+            "format": "boolean",
+            "example": "true"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "example": "7"
+          },
+          "frozen": {
+            "type": "boolean",
+            "format": "boolean",
+            "example": "false"
+          },
+          "frozen_until": {
+            "type": "integer",
+            "format": "int64",
+            "example": "0"
+          },
+          "window_ms": {
+            "type": "integer",
+            "format": "uin16",
+            "example": "1000"
+          },
+          "frozen_time_ms": {
+            "type": "integer",
+            "format": "int32",
+            "example": "5000"
+          },
+          "qty_limit": {
+            "type": "string",
+            "example": "250"
+          },
+          "net_delta_limit": {
+            "type": "string",
+            "example": "50"
+          },
+          "abs_delta_limit": {
+            "type": "string",
+            "example": "80"
+          },
+          "net_vega_limit": {
+            "type": "string",
+            "example": "20000"
+          },
+          "abs_vega_limit": {
+            "type": "string",
+            "example": "30000"
+          },
+          "qty_usage": {
+            "type": "string",
+            "example": "120"
+          },
+          "net_delta_usage": {
+            "type": "string",
+            "example": "-12.5"
+          },
+          "abs_delta_usage": {
+            "type": "string",
+            "example": "40"
+          },
+          "net_vega_usage": {
+            "type": "string",
+            "example": "-800"
+          },
+          "abs_vega_usage": {
+            "type": "string",
+            "example": "2400"
+          },
+          "transaction_time": {
+            "type": "integer",
+            "format": "int64",
+            "example": "1257894000000000"
+          }
+        },
+        "title": "AccountMMP",
+        "required": [
+          "system_asset_index",
+          "symbol",
+          "enabled",
+          "version",
+          "frozen",
+          "frozen_until",
+          "window_ms",
+          "frozen_time_ms",
+          "qty_limit",
+          "net_delta_limit",
+          "abs_delta_limit",
+          "net_vega_limit",
+          "abs_vega_limit",
+          "qty_usage",
+          "net_delta_usage",
+          "abs_delta_usage",
+          "net_vega_usage",
+          "abs_vega_usage",
+          "transaction_time"
+        ]
+      },
+      "AccountOptionsPosition": {
+        "type": "object",
+        "properties": {
+          "market_id": {
+            "type": "integer",
+            "format": "int64",
+            "example": "512"
+          },
+          "option_type": {
+            "type": "string",
+            "enum": [
+              "call",
+              "put"
+            ]
+          },
+          "strike": {
+            "type": "string",
+            "example": "3000.0"
+          },
+          "end_timestamp": {
+            "type": "integer",
+            "format": "int64",
+            "example": "1640995200000",
+            "description": " expiry"
+          },
+          "sign": {
+            "type": "integer",
+            "format": "int32",
+            "enum": [
+              -1,
+              1
+            ],
+            "x-enum-varnames": [
+              "Short",
+              "Long"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "example": "1.5",
+            "description": " contracts, magnitude only; combine with sign"
+          },
+          "entry_quote": {
+            "type": "string",
+            "example": "588.00",
+            "description": " premium paid (long) or received (short) for the open size"
+          },
+          "avg_entry_price": {
+            "type": "string",
+            "example": "392.0",
+            "description": " premium per contract"
+          },
+          "underlying_symbol": {
+            "type": "string",
+            "example": "ETH"
+          },
+          "expiry_ts": {
+            "type": "integer",
+            "format": "int64",
+            "example": "1793347200000"
+          },
+          "mark_price": {
+            "type": "string",
+            "example": "47.2",
+            "description": " null until the market has an oracle mark",
+            "nullable": true
+          },
+          "position_value": {
+            "type": "string",
+            "example": "-47.20",
+            "description": " signed USDC at the oracle mark (intrinsic on the forward without one); payoff once settled"
+          },
+          "unrealized_pnl": {
+            "type": "string",
+            "example": "0.00",
+            "description": " position_value - sign * entry_quote"
+          },
+          "delta": {
+            "type": "string",
+            "example": "-0.5592",
+            "description": " position greeks: instrument greeks x signed contracts; null when the instrument has none (see options market stats) or once settled",
+            "nullable": true
+          },
+          "gamma": {
+            "type": "string",
+            "example": "-0.00387",
+            "nullable": true
+          },
+          "theta": {
+            "type": "string",
+            "example": "6.988",
+            "nullable": true
+          },
+          "vega": {
+            "type": "string",
+            "example": "-0.8102",
+            "nullable": true
+          }
+        },
+        "title": "AccountOptionsPosition",
+        "required": [
+          "market_id",
+          "option_type",
+          "strike",
+          "end_timestamp",
+          "sign",
+          "size",
+          "entry_quote",
+          "avg_entry_price",
+          "underlying_symbol",
+          "expiry_ts",
+          "mark_price",
+          "position_value",
+          "unrealized_pnl",
+          "delta",
+          "gamma",
+          "theta",
+          "vega"
+        ]
+      },
+      "OptionsExpiryDetail": {
+        "type": "object",
+        "properties": {
+          "underlying_symbol": {
+            "type": "string",
+            "example": "ETH"
+          },
+          "system_asset_index": {
+            "type": "integer",
+            "format": "int32",
+            "example": "1"
+          },
+          "expiry_ts": {
+            "type": "integer",
+            "format": "int64",
+            "example": "1793347200000"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "inactive",
+              "active",
+              "waiting-for-settlement",
+              "in-settlement",
+              "settled"
+            ]
+          },
+          "settlement_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "in_window",
+              "fixed"
+            ]
+          },
+          "twap_window_start": {
+            "type": "integer",
+            "format": "int64",
+            "example": "1793345400000"
+          },
+          "forward_price": {
+            "type": "string",
+            "example": "2312.80",
+            "nullable": true
+          },
+          "forward_price_timestamp": {
+            "type": "integer",
+            "format": "int64",
+            "example": "1793098606426"
+          },
+          "settlement_estimate": {
+            "type": "string",
+            "nullable": true
+          },
+          "twap_covered_ms": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "settlement_price": {
+            "type": "string",
+            "nullable": true
+          },
+          "order_books": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionsOrderBookEntry"
+            }
+          }
+        },
+        "title": "OptionsExpiryDetail",
+        "required": [
+          "underlying_symbol",
+          "system_asset_index",
+          "expiry_ts",
+          "status",
+          "settlement_status",
+          "twap_window_start",
+          "forward_price",
+          "forward_price_timestamp",
+          "settlement_estimate",
+          "twap_covered_ms",
+          "settlement_price",
+          "order_books"
+        ]
+      },
+      "OptionsMargin": {
+        "type": "object",
+        "properties": {
+          "margin_mode": {
+            "type": "string",
+            "enum": [
+              "SM",
+              "PM"
+            ],
+            "description": " SM: standard margin; PM: portfolio margin (account_trading_mode 2), whose legs are margined with their system asset in portfolio_risk, so initial_margin and maintenance_margin are 0"
+          },
+          "options_value": {
+            "type": "string",
+            "example": "-52.10",
+            "description": " signed USDC at the oracle mark, the sum of the legs' position_value, as portfolio_value and total_asset_value count it; for margin math use engine_value"
+          },
+          "engine_value": {
+            "type": "string",
+            "example": "-55.40",
+            "description": " signed USDC at the risk engine's value (each leg at max(mark, intrinsic on the forward)), as the committer counts it; use it for margin and liquidation math (cross account value, margin ratio, margin usage warnings), as available_balance, margin_usage, leverage, cross_asset_value and liquidation prices do; portfolio margin: the legs at the mark, settled expiries at their exercise value"
+          },
+          "initial_margin": {
+            "type": "string",
+            "example": "740.00",
+            "description": " includes the value of long legs"
+          },
+          "maintenance_margin": {
+            "type": "string",
+            "example": "520.00"
+          },
+          "options_margin_unavailable": {
+            "type": "boolean",
+            "format": "boolean",
+            "description": " standard margin only: true when the server could not compute the options requirement; then engine_value, initial_margin and maintenance_margin are empty, available_balance is 0, margin_warning is none, the margin fields are empty and liquidation prices are 0, never values without the options"
+          }
+        },
+        "title": "OptionsMargin",
+        "required": [
+          "margin_mode",
+          "options_value",
+          "initial_margin",
+          "maintenance_margin"
+        ]
+      },
+      "OptionsMarketStats": {
+        "type": "object",
+        "properties": {
+          "market_id": {
+            "type": "integer",
+            "format": "int64",
+            "example": "4120"
+          },
+          "symbol": {
+            "type": "string",
+            "example": "ETH-20261030-2300-C"
+          },
+          "underlying_symbol": {
+            "type": "string",
+            "example": "ETH"
+          },
+          "option_type": {
+            "type": "string",
+            "enum": [
+              "call",
+              "put"
+            ]
+          },
+          "strike": {
+            "type": "string",
+            "example": "2300.0"
+          },
+          "expiry_ts": {
+            "type": "integer",
+            "format": "int64",
+            "example": "1793347200000"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "inactive",
+              "active",
+              "waiting-for-settlement",
+              "in-settlement",
+              "settled"
+            ],
+            "description": " inactive before start_timestamp"
+          },
+          "best_bid_price": {
+            "type": "string",
+            "example": "46.4"
+          },
+          "best_bid_size": {
+            "type": "string",
+            "example": "0.22"
+          },
+          "best_ask_price": {
+            "type": "string",
+            "example": "49.1"
+          },
+          "best_ask_size": {
+            "type": "string",
+            "example": "89.17"
+          },
+          "mid_price": {
+            "type": "string",
+            "example": "47.75"
+          },
+          "mark_price": {
+            "type": "string",
+            "example": "47.2",
+            "nullable": true
+          },
+          "mark_iv": {
+            "type": "string",
+            "example": "0.4963",
+            "description": " the oracle's mark volatility, published with the mark; null without a mark",
+            "nullable": true
+          },
+          "bid_iv": {
+            "type": "string",
+            "example": "0.4850",
+            "nullable": true
+          },
+          "ask_iv": {
+            "type": "string",
+            "example": "0.5184",
+            "nullable": true
+          },
+          "delta": {
+            "type": "string",
+            "example": "0.5592",
+            "description": " delta and vega are the oracle's, published with the mark at mark_iv; gamma, theta and rho are derived from them. All null without a mark or a forward",
+            "nullable": true
+          },
+          "gamma": {
+            "type": "string",
+            "example": "0.00387",
+            "nullable": true
+          },
+          "theta": {
+            "type": "string",
+            "example": "-6.988",
+            "nullable": true
+          },
+          "vega": {
+            "type": "string",
+            "example": "0.8102",
+            "nullable": true
+          },
+          "rho": {
+            "type": "string",
+            "example": "-0.0037",
+            "nullable": true
+          },
+          "index_price": {
+            "type": "string",
+            "example": "2312.9",
+            "nullable": true
+          },
+          "forward_price": {
+            "type": "string",
+            "example": "2312.8",
+            "nullable": true
+          },
+          "settlement_estimate": {
+            "type": "string",
+            "nullable": true
+          },
+          "min_price": {
+            "type": "string",
+            "example": "24.0",
+            "description": " min of the Black-76 order price band at the underlying's spot/vol shocks; null without one",
+            "nullable": true
+          },
+          "max_price": {
+            "type": "string",
+            "example": "76.4",
+            "description": " max of that order price band; null without one",
+            "nullable": true
+          },
+          "is_mark_stale": {
+            "type": "boolean",
+            "format": "boolean",
+            "example": "false",
+            "description": " no mark, or the options oracle bundle (forward_price_timestamp) older than 60s"
+          },
+          "is_frozen": {
+            "type": "boolean",
+            "format": "boolean",
+            "example": "false",
+            "description": " the operator froze the book (L2UpdateMarket): orders and modifies are rejected until it is unfrozen; pushed on options_market_stats when it changes"
+          },
+          "prices_ts": {
+            "type": "integer",
+            "format": "int64",
+            "example": "1793098606426",
+            "description": " ms, min(forward, index) update time; 0 when either is missing"
+          },
+          "last_trade_price": {
+            "type": "string",
+            "example": "56.9"
+          },
+          "daily_price_change": {
+            "type": "number",
+            "format": "double",
+            "example": "0.0"
+          },
+          "daily_base_token_volume": {
+            "type": "number",
+            "format": "double",
+            "example": "1.0"
+          },
+          "daily_quote_token_volume": {
+            "type": "number",
+            "format": "double",
+            "example": "56.9"
+          },
+          "open_interest": {
+            "type": "string",
+            "example": "187.32"
+          },
+          "open_interest_limit": {
+            "type": "string",
+            "example": "10000",
+            "description": " contracts; options markets created by the operator use (1<<48)-1 size ticks (281474976710655, the largest the tx encodes): no per-market limit; the global types.MaxOpenInterest is (1<<56)-1 size ticks, larger, so it does not bind first"
+          },
+          "prev_close_price": {
+            "type": "string",
+            "example": "56.9",
+            "nullable": true
+          }
+        },
+        "title": "OptionsMarketStats",
+        "required": [
+          "market_id",
+          "symbol",
+          "underlying_symbol",
+          "option_type",
+          "strike",
+          "expiry_ts",
+          "status",
+          "best_bid_price",
+          "best_bid_size",
+          "best_ask_price",
+          "best_ask_size",
+          "mid_price",
+          "mark_price",
+          "mark_iv",
+          "bid_iv",
+          "ask_iv",
+          "delta",
+          "gamma",
+          "theta",
+          "vega",
+          "rho",
+          "index_price",
+          "forward_price",
+          "settlement_estimate",
+          "min_price",
+          "max_price",
+          "is_mark_stale",
+          "prices_ts",
+          "last_trade_price",
+          "daily_price_change",
+          "daily_base_token_volume",
+          "daily_quote_token_volume",
+          "open_interest",
+          "open_interest_limit",
+          "prev_close_price"
+        ]
+      },
+      "OptionsOrderBookEntry": {
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "example": "ETH"
+          },
+          "market_id": {
+            "type": "integer",
+            "format": "int64",
+            "example": "1"
+          },
+          "marketSlotId": {
+            "type": "integer",
+            "format": "int16",
+            "description": " internal only: the reusable tree slot backing this market; never serialized, users only know market_id (the public market index)"
+          },
+          "market_type": {
+            "type": "string",
+            "enum": [
+              "perp",
+              "spot",
+              "binary_options",
+              "options_call",
+              "options_put"
+            ]
+          },
+          "base_asset_id": {
+            "type": "integer",
+            "format": "int16",
+            "example": "1",
+            "description": " options: the underlying asset"
+          },
+          "quote_asset_id": {
+            "type": "integer",
+            "format": "int16",
+            "example": "2"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "inactive",
+              "active",
+              "in-settlement",
+              "waiting-for-settlement",
+              "settled"
+            ],
+            "description": " waiting-for-settlement and settled are binary options only"
+          },
+          "taker_fee": {
+            "type": "string",
+            "example": "0.0001"
+          },
+          "is_taker_fee_enabled": {
+            "type": "boolean",
+            "format": "boolean",
+            "example": "true"
+          },
+          "maker_fee": {
+            "type": "string",
+            "example": "0.0000"
+          },
+          "is_maker_fee_enabled": {
+            "type": "boolean",
+            "format": "boolean",
+            "example": "true"
+          },
+          "liquidation_fee": {
+            "type": "string",
+            "example": "0.01"
+          },
+          "min_base_amount": {
+            "type": "string",
+            "example": "0.01"
+          },
+          "min_quote_amount": {
+            "type": "string",
+            "example": "0.1"
+          },
+          "order_quote_limit": {
+            "type": "string",
+            "example": "235.25"
+          },
+          "supported_size_decimals": {
+            "type": "integer",
+            "format": "uint8",
+            "example": "4"
+          },
+          "supported_price_decimals": {
+            "type": "integer",
+            "format": "uint8",
+            "example": "4"
+          },
+          "supported_quote_decimals": {
+            "type": "integer",
+            "format": "uint8",
+            "example": "4"
+          },
+          "created_at": {
+            "type": "string",
+            "example": "1640995200000"
+          },
+          "multiplier": {
+            "type": "string",
+            "example": "1.000000000000000000"
+          },
+          "start_timestamp": {
+            "type": "integer",
+            "format": "int64",
+            "example": "1640995200000"
+          },
+          "end_timestamp": {
+            "type": "integer",
+            "format": "int64",
+            "example": "1640995200000"
+          },
+          "open_interest": {
+            "type": "string",
+            "example": "93.0"
+          },
+          "open_interest_limit": {
+            "type": "string",
+            "example": "250.2500",
+            "description": " perps: both sides, in base tokens; binary options and options: contracts, the unit of open_interest; options markets created by the operator use (1<<48)-1 size ticks (281474976710655, the largest the tx encodes): no per-market limit; the global types.MaxOpenInterest is (1<<56)-1 size ticks, larger, so it does not bind first"
+          },
+          "open_interest_usd": {
+            "type": "string",
+            "example": "281293.25",
+            "description": " perps only: both sides, in USDC at the mark price"
+          },
+          "outcome": {
+            "type": "integer",
+            "format": "int32",
+            "enum": [
+              0,
+              1,
+              2
+            ],
+            "x-enum-varnames": [
+              "None",
+              "No",
+              "Yes"
+            ]
+          },
+          "operator_account_index": {
+            "type": "integer",
+            "format": "int64",
+            "example": "1"
+          },
+          "fee_collector_account_index": {
+            "type": "integer",
+            "format": "int64",
+            "example": "0"
+          },
+          "settlement_cap": {
+            "type": "integer",
+            "format": "int32",
+            "example": "10000"
+          },
+          "settlement_type": {
+            "type": "integer",
+            "format": "int32",
+            "enum": [
+              0,
+              1
+            ],
+            "x-enum-varnames": [
+              "Discrete",
+              "Continuous"
+            ]
+          },
+          "settlement_price": {
+            "type": "integer",
+            "format": "int32",
+            "example": "10000"
+          },
+          "default_price": {
+            "type": "integer",
+            "format": "int32",
+            "example": "5000"
+          },
+          "option_type": {
+            "type": "string",
+            "enum": [
+              "call",
+              "put"
+            ],
+            "description": " options only, absent for other markets"
+          },
+          "strike": {
+            "type": "string",
+            "example": "3000.0",
+            "description": " options only, in price units, absent for other markets"
+          },
+          "options_expiry_index": {
+            "type": "integer",
+            "format": "int16",
+            "example": "12",
+            "description": " options only, OptionsExpiry slot; absent for other markets and for slot 0"
+          },
+          "mark_price": {
+            "type": "string",
+            "example": "120.5",
+            "description": " options only, oracle mark in price units; absent for other markets and without a mark",
+            "nullable": true
+          },
+          "is_frozen": {
+            "type": "boolean",
+            "format": "boolean",
+            "example": "false"
+          },
+          "market_deployer": {
+            "type": "string",
+            "example": "lighter"
+          },
+          "size_decimals": {
+            "type": "integer",
+            "format": "uint8",
+            "example": "2"
+          },
+          "price_decimals": {
+            "type": "integer",
+            "format": "uint8",
+            "example": "1"
+          },
+          "expiry_ts": {
+            "type": "integer",
+            "format": "int64",
+            "example": "1793347200000"
+          },
+          "underlying_symbol": {
+            "type": "string",
+            "example": "ETH"
+          },
+          "tick_size": {
+            "type": "string",
+            "example": "0.1",
+            "description": " order price tick of the book in USDC, checked on order entry against the limit price; empty until the options oracle publishes it"
+          },
+          "tick_size_steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionsTickSizeStep"
+            },
+            "description": " the ticks replacing tick_size above each price, ascending; empty when the tick is flat"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/OptionsMarketStats"
+          }
+        },
+        "title": "OptionsOrderBookEntry",
+        "required": [
+          "symbol",
+          "market_id",
+          "market_type",
+          "base_asset_id",
+          "quote_asset_id",
+          "status",
+          "taker_fee",
+          "is_taker_fee_enabled",
+          "maker_fee",
+          "is_maker_fee_enabled",
+          "liquidation_fee",
+          "min_base_amount",
+          "min_quote_amount",
+          "order_quote_limit",
+          "supported_size_decimals",
+          "supported_price_decimals",
+          "supported_quote_decimals",
+          "created_at",
+          "multiplier",
+          "start_timestamp",
+          "end_timestamp",
+          "open_interest",
+          "outcome",
+          "operator_account_index",
+          "fee_collector_account_index",
+          "settlement_cap",
+          "settlement_type",
+          "settlement_price",
+          "default_price",
+          "option_type",
+          "strike",
+          "is_frozen",
+          "market_deployer",
+          "size_decimals",
+          "price_decimals",
+          "expiry_ts",
+          "underlying_symbol",
+          "stats"
+        ]
+      },
+      "OptionsRiskParams": {
+        "type": "object",
+        "properties": {
+          "call_max_spot_req_im": {
+            "type": "string",
+            "example": "0.15"
+          },
+          "call_min_spot_req_im": {
+            "type": "string",
+            "example": "0.10"
+          },
+          "call_spot_req_mm": {
+            "type": "string",
+            "example": "0.075"
+          },
+          "put_max_spot_req_im": {
+            "type": "string",
+            "example": "0.15"
+          },
+          "put_max_strike_req_im": {
+            "type": "string",
+            "example": "0.15"
+          },
+          "put_spot_req_mm": {
+            "type": "string",
+            "example": "0.075"
+          },
+          "put_strike_req_mm": {
+            "type": "string",
+            "example": "0.075"
+          },
+          "unpaired_scale_im": {
+            "type": "string",
+            "example": "1.2"
+          },
+          "unpaired_scale_mm": {
+            "type": "string",
+            "example": "1.1"
+          },
+          "liquidation_fee": {
+            "type": "string",
+            "example": "0.003"
+          }
+        },
+        "title": "OptionsRiskParams",
+        "required": [
+          "call_max_spot_req_im",
+          "call_min_spot_req_im",
+          "call_spot_req_mm",
+          "put_max_spot_req_im",
+          "put_max_strike_req_im",
+          "put_spot_req_mm",
+          "put_strike_req_mm",
+          "unpaired_scale_im",
+          "unpaired_scale_mm",
+          "liquidation_fee"
+        ]
+      },
+      "OptionsTickSizeStep": {
+        "type": "object",
+        "properties": {
+          "above_price": {
+            "type": "string",
+            "example": "50",
+            "description": " tick_size applies to limit prices strictly above this"
+          },
+          "tick_size": {
+            "type": "string",
+            "example": "0.5"
+          }
+        },
+        "title": "OptionsTickSizeStep",
+        "required": [
+          "above_price",
+          "tick_size"
+        ]
+      },
+      "OptionsUnderlying": {
+        "type": "object",
+        "properties": {
+          "system_asset_index": {
+            "type": "integer",
+            "format": "int32",
+            "example": "1"
+          },
+          "symbol": {
+            "type": "string",
+            "example": "ETH"
+          },
+          "asset_id": {
+            "type": "integer",
+            "format": "int16",
+            "example": "1",
+            "description": " the underlying's spot asset (its index source); null when none",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "frozen"
+            ]
+          },
+          "index_price": {
+            "type": "string",
+            "example": "2312.90",
+            "description": " null until the underlying has an index price",
+            "nullable": true
+          },
+          "index_price_timestamp": {
+            "type": "integer",
+            "format": "int64",
+            "example": "1793098606426",
+            "description": " ms, 0 when never set"
+          },
+          "index_price_24h_change": {
+            "type": "number",
+            "format": "double",
+            "example": "-0.39",
+            "description": " percent; null without a 24h reference",
+            "nullable": true
+          },
+          "perp_market_id": {
+            "type": "integer",
+            "format": "int64",
+            "example": "0",
+            "description": " linked perp for hedges, null when none",
+            "nullable": true
+          },
+          "settlement_asset": {
+            "type": "string",
+            "example": "USDC"
+          },
+          "tick_size": {
+            "type": "string",
+            "example": "0.1",
+            "description": " order price tick in USDC of the underlying's books; each book carries its own on optionsExpiries; empty until the options oracle publishes it"
+          },
+          "tick_size_steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionsTickSizeStep"
+            },
+            "description": " the ticks replacing tick_size above each price, ascending; empty when the tick is flat"
+          },
+          "risk_params": {
+            "$ref": "#/components/schemas/OptionsRiskParams"
+          },
+          "mmp_delta_decimals": {
+            "type": "integer",
+            "format": "int32",
+            "example": "4",
+            "description": " the decimals of the market maker protection quantity and delta limits: setMMP takes them as integers scaled by 10^mmp_delta_decimals"
+          },
+          "mmp_vega_decimals": {
+            "type": "integer",
+            "format": "int32",
+            "example": "2",
+            "description": " the decimals of the market maker protection vega limits: setMMP takes them as integers scaled by 10^mmp_vega_decimals"
+          }
+        },
+        "title": "OptionsUnderlying",
+        "required": [
+          "system_asset_index",
+          "symbol",
+          "asset_id",
+          "status",
+          "index_price",
+          "index_price_timestamp",
+          "index_price_24h_change",
+          "perp_market_id",
+          "settlement_asset",
+          "risk_params"
+        ]
+      },
+      "PortfolioAssetRisk": {
+        "type": "object",
+        "properties": {
+          "system_asset_index": {
+            "type": "integer",
+            "format": "int16",
+            "example": "1"
+          },
+          "symbol": {
+            "type": "string",
+            "example": "ETH"
+          },
+          "worst_loss": {
+            "type": "string",
+            "example": "2507.000000"
+          },
+          "maintenance_worst_loss": {
+            "type": "string",
+            "example": "2507.000000"
+          },
+          "delta_floor": {
+            "type": "string",
+            "example": "120.000000"
+          },
+          "large_delta_charge": {
+            "type": "string",
+            "example": "0.000000"
+          },
+          "short_option_charge": {
+            "type": "string",
+            "example": "600.000000"
+          },
+          "funding_provision": {
+            "type": "string",
+            "example": "26.000000"
+          },
+          "initial_margin_req": {
+            "type": "string",
+            "example": "3133.000000"
+          },
+          "maintenance_margin_req": {
+            "type": "string",
+            "example": "2506.000000"
+          }
+        },
+        "title": "PortfolioAssetRisk",
+        "required": [
+          "system_asset_index",
+          "symbol",
+          "worst_loss",
+          "maintenance_worst_loss",
+          "delta_floor",
+          "large_delta_charge",
+          "short_option_charge",
+          "funding_provision",
+          "initial_margin_req",
+          "maintenance_margin_req"
+        ]
+      },
+      "PortfolioRisk": {
+        "type": "object",
+        "properties": {
+          "total_account_value": {
+            "type": "string",
+            "example": "19995.000000"
+          },
+          "initial_margin_req": {
+            "type": "string",
+            "example": "3133.000000"
+          },
+          "maintenance_margin_req": {
+            "type": "string",
+            "example": "2506.000000"
+          },
+          "order_margin": {
+            "type": "string",
+            "example": "150.000000"
+          },
+          "available_balance": {
+            "type": "string",
+            "example": "16712.000000"
+          },
+          "assets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioAssetRisk"
+            }
+          }
+        },
+        "title": "PortfolioRisk",
+        "required": [
+          "total_account_value",
+          "initial_margin_req",
+          "maintenance_margin_req",
+          "order_margin",
+          "available_balance",
+          "assets"
+        ]
+      },
+      "PortfolioScenario": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32",
+            "example": "0"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "regular",
+              "tail"
+            ]
+          },
+          "spot_move": {
+            "type": "string",
+            "example": "-0.1800",
+            "description": " the underlying's shocked price over its price, minus 1 (perp mark, or the spot index without a perp); null without a reference price",
+            "nullable": true
+          },
+          "vol_shock": {
+            "type": "string",
+            "enum": [
+              "down",
+              "unchanged",
+              "up"
+            ],
+            "description": " regular scenario 3 * i + c is spot level i in vol case c; tail scenarios are vol up"
+          },
+          "weight": {
+            "type": "string",
+            "example": "1",
+            "description": " tail scenario losses are multiplied by it, regular ones count in full"
+          },
+          "pnl": {
+            "type": "string",
+            "example": "-300.000000",
+            "description": " value change of the system asset's perps, options and margin assets (at loan to value) in the scenario; a loss is negative"
+          },
+          "weighted_loss": {
+            "type": "string",
+            "example": "300.000000",
+            "description": " -pnl times weight, what the worst loss compares"
+          },
+          "is_worst": {
+            "type": "boolean",
+            "format": "boolean",
+            "description": " the scenario sets worst_loss"
+          }
+        },
+        "title": "PortfolioScenario",
+        "required": [
+          "index",
+          "kind",
+          "spot_move",
+          "vol_shock",
+          "weight",
+          "pnl",
+          "weighted_loss",
+          "is_worst"
+        ]
+      },
+      "PortfolioScenarioAsset": {
+        "type": "object",
+        "properties": {
+          "system_asset_index": {
+            "type": "integer",
+            "format": "int16",
+            "example": "1"
+          },
+          "symbol": {
+            "type": "string",
+            "example": "ETH"
+          },
+          "worst_loss": {
+            "type": "string",
+            "example": "300.000000",
+            "description": " portfolio_risk.assets[].worst_loss"
+          },
+          "worst_loss_source": {
+            "type": "string",
+            "enum": [
+              "scenario",
+              "skew",
+              "forward",
+              "none"
+            ]
+          },
+          "skew_losses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": " linear and absolute skew shock, options only"
+          },
+          "forward_loss": {
+            "type": "string",
+            "description": " weighted worse forward direction summed over expiries, options only"
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioScenario"
+            }
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioScenarioPosition"
+            }
+          }
+        },
+        "title": "PortfolioScenarioAsset",
+        "required": [
+          "system_asset_index",
+          "symbol",
+          "worst_loss",
+          "worst_loss_source",
+          "skew_losses",
+          "forward_loss",
+          "scenarios",
+          "positions"
+        ]
+      },
+      "PortfolioScenarioPosition": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "perps",
+              "options",
+              "margin_asset"
+            ]
+          },
+          "market_id": {
+            "type": "integer",
+            "format": "int64",
+            "example": "0",
+            "description": " perps and options",
+            "nullable": true
+          },
+          "asset_id": {
+            "type": "integer",
+            "format": "int16",
+            "example": "1",
+            "description": " margin assets",
+            "nullable": true
+          },
+          "symbol": {
+            "type": "string",
+            "example": "ETH"
+          },
+          "pnl": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": " per scenario, in scenarios order; they sum to the scenario pnl"
+          }
+        },
+        "title": "PortfolioScenarioPosition",
+        "required": [
+          "type",
+          "market_id",
+          "asset_id",
+          "symbol",
+          "pnl"
+        ]
+      },
+      "RespGetMMP": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "example": "200"
+          },
+          "message": {
+            "type": "string"
+          },
+          "mmp": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountMMP"
+            }
+          }
+        },
+        "title": "RespGetMMP",
+        "required": [
+          "code",
+          "mmp"
+        ]
+      },
+      "RespGetOptionsExpiries": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "example": "200"
+          },
+          "message": {
+            "type": "string"
+          },
+          "expiries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionsExpiryDetail"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        },
+        "title": "RespGetOptionsExpiries",
+        "required": [
+          "code",
+          "expiries"
+        ]
+      },
+      "RespGetOptionsUnderlyings": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "example": "200"
+          },
+          "message": {
+            "type": "string"
+          },
+          "underlyings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionsUnderlying"
+            }
+          }
+        },
+        "title": "RespGetOptionsUnderlyings",
+        "required": [
+          "code",
+          "underlyings"
+        ]
+      },
+      "RespGetPortfolioScenarios": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "example": "200"
+          },
+          "message": {
+            "type": "string"
+          },
+          "account_index": {
+            "type": "integer",
+            "format": "int64",
+            "example": "1"
+          },
+          "account_trading_mode": {
+            "type": "integer",
+            "format": "int32",
+            "enum": [
+              0,
+              1,
+              2
+            ],
+            "description": " the grid is the portfolio margin one in every mode",
+            "x-enum-varnames": [
+              "Simple",
+              "Unified",
+              "UnifiedPortfolio"
+            ]
+          },
+          "assets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioScenarioAsset"
+            }
+          }
+        },
+        "title": "RespGetPortfolioScenarios",
+        "required": [
+          "code",
+          "account_index",
+          "assets"
+        ]
+      },
+      "RespGetTradingModePreview": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "example": "200"
+          },
+          "message": {
+            "type": "string"
+          },
+          "account_index": {
+            "type": "integer",
+            "format": "int64",
+            "example": "1"
+          },
+          "account_trading_mode": {
+            "type": "integer",
+            "format": "int32",
+            "enum": [
+              0,
+              1,
+              2
+            ],
+            "x-enum-varnames": [
+              "Simple",
+              "Unified",
+              "UnifiedPortfolio"
+            ]
+          },
+          "target_mode": {
+            "type": "integer",
+            "format": "int32",
+            "enum": [
+              1,
+              2
+            ],
+            "x-enum-varnames": [
+              "Unified",
+              "UnifiedPortfolio"
+            ]
+          },
+          "total_account_value": {
+            "type": "string",
+            "example": "10100.000000",
+            "description": " in the target mode, as the engine computes it"
+          },
+          "initial_margin_req": {
+            "type": "string",
+            "example": "300.000000",
+            "description": " in the target mode"
+          },
+          "maintenance_margin_req": {
+            "type": "string",
+            "example": "240.000000",
+            "description": " in the target mode"
+          },
+          "order_margin": {
+            "type": "string",
+            "example": "0.000000",
+            "description": " margin the resting orders reserve in the target mode"
+          },
+          "available_balance": {
+            "type": "string",
+            "example": "9800.000000",
+            "description": " total_account_value - initial_margin_req - order_margin, never below 0"
+          },
+          "meets_initial_margin": {
+            "type": "boolean",
+            "format": "boolean",
+            "description": " total_account_value >= initial_margin_req in the target mode: a what-if for the account as it is now, positions and orders included, held in the target mode; it does not say the switch is allowed (see blockers), so it can be true while blockers is not empty"
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "same_mode",
+                "switch_not_allowed",
+                "open_orders",
+                "open_positions",
+                "isolated_positions",
+                "margin_assets",
+                "margin_requirement",
+                "unhealthy",
+                "negative_collateral"
+              ]
+            },
+            "description": " what the engine's switch checks reject today, on the account in its current mode; empty when the switch would go through. Gate the switch on this, not on meets_initial_margin. Standard <-> portfolio margin switches only flat: open_positions for any perps or options position; margin_requirement only when switching to portfolio margin, for a non-zero standard margin requirement now (any position, or a non-USDC margin balance), the same check the engine runs"
+          }
+        },
+        "title": "RespGetTradingModePreview",
+        "required": [
+          "code",
+          "account_index",
+          "target_mode",
+          "total_account_value",
+          "initial_margin_req",
+          "maintenance_margin_req",
+          "order_margin",
+          "available_balance",
+          "meets_initial_margin",
+          "blockers"
         ]
       }
     }

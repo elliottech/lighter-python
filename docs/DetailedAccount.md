@@ -25,8 +25,8 @@ Name | Type | Description | Notes
 **referral_points_percentage** | **str** |  Remove After FE uses L1 meta endpoint | 
 **positions** | [**List[AccountPosition]**](AccountPosition.md) |  | 
 **assets** | [**List[AccountAsset]**](AccountAsset.md) |  | 
-**total_asset_value** | **str** |  | 
-**cross_asset_value** | **str** |  | 
+**total_asset_value** | **str** |  options legs at the oracle mark | 
+**cross_asset_value** | **str** |  liquidation input: options legs at the risk engine&#39;s value (mark floored at intrinsic on the forward); for portfolio margin accounts the portfolio liquidation value (options at the mark, margin assets at their liquidation threshold) | 
 **pool_info** | [**PublicPoolInfo**](PublicPoolInfo.md) |  | 
 **shares** | [**List[PublicPoolShare]**](PublicPoolShare.md) |  | 
 **created_at** | **int** |  | 
@@ -40,6 +40,12 @@ Name | Type | Description | Notes
 **metadata** | [**SubAccountMetadata**](SubAccountMetadata.md) |  | 
 **agent_enabled** | **bool** |  | 
 **bo_positions** | [**List[AccountBinaryOptionsPosition]**](AccountBinaryOptionsPosition.md) |  | [optional] 
+**maintenance_margin_ratio** | **str** |  cross_maintenance_margin_requirement / cross_asset_value; cross maintenance margin requirement / cross account value, both as liquidation uses them (options legs at the risk engine&#39;s value, see options_margin.engine_value; for portfolio margin accounts the portfolio maintenance margin over the portfolio liquidation value); liquidation at 1; 0 without a requirement; 100 (the cap) when the account value is at or below 0 | [optional] 
+**margin_warning** | **str** |  from maintenance_margin_ratio: warning at 0.80 or more, critical at 0.95 or more (Liquidations Doc); computed on account updates, so it can lag mark moves between updates | [optional] 
+**options_margin** | [**OptionsMargin**](OptionsMargin.md) |  | [optional] 
+**options_positions** | [**List[AccountOptionsPosition]**](AccountOptionsPosition.md) |  | [optional] 
+**portfolio_risk** | [**PortfolioRisk**](PortfolioRisk.md) |  | [optional] 
+**portfolio_risk_unavailable** | **bool** |  portfolio margin accounts only: true when the server could not compute the portfolio risk; then available_balance is 0, margin_warning is none, and the margin fields (cross_initial_margin_requirement, cross_maintenance_margin_requirement, cross_asset_value, maintenance_margin_ratio, options_margin engine_value, initial_margin and maintenance_margin) are empty, never standard margin values; portfolio_risk is left out | [optional] 
 
 ## Example
 

@@ -17,7 +17,7 @@ Name | Type | Description | Notes
 **position_value** | **str** |  | 
 **unrealized_pnl** | **str** |  | 
 **realized_pnl** | **str** |  | 
-**liquidation_price** | **str** |  | 
+**liquidation_price** | **str** |  0 without a position, and for portfolio margin accounts (account_trading_mode 2), which are liquidated as a whole: see maintenance_margin_ratio | 
 **total_funding_paid_out** | **str** |  | [optional] 
 **margin_mode** | **int** |  | 
 **allocated_margin** | **str** |  | 

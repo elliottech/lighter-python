@@ -17,8 +17,8 @@ import pprint
 import re  # noqa: F401
 import json
 
-from pydantic import BaseModel, ConfigDict, StrictBool, StrictFloat, StrictInt, StrictStr, field_validator
-from typing import Any, ClassVar, Dict, List, Union
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr, field_validator
+from typing import Any, ClassVar, Dict, List, Optional, Union
 from typing import Optional, Set
 from typing_extensions import Self
 
@@ -29,7 +29,7 @@ class SpotOrderBookDetail(BaseModel):
     symbol: StrictStr
     market_id: StrictInt
     market_type: StrictStr
-    base_asset_id: StrictInt
+    base_asset_id: StrictInt = Field(description=" options: the underlying asset")
     quote_asset_id: StrictInt
     status: StrictStr
     taker_fee: StrictStr
@@ -65,14 +65,18 @@ class SpotOrderBookDetail(BaseModel):
     operator_account_index: StrictInt
     is_frozen: StrictBool
     open_interest: StrictStr
+    mark_price: Optional[StrictStr] = Field(default=None, description=" options only, oracle mark in price units; absent for other markets and without a mark")
+    option_type: Optional[StrictStr] = Field(default=None, description=" options only, absent for other markets")
+    options_expiry_index: Optional[StrictInt] = Field(default=None, description=" options only, OptionsExpiry slot; absent for other markets and for slot 0")
+    strike: Optional[StrictStr] = Field(default=None, description=" options only, in price units, absent for other markets")
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["symbol", "market_id", "market_type", "base_asset_id", "quote_asset_id", "status", "taker_fee", "maker_fee", "liquidation_fee", "min_base_amount", "min_quote_amount", "order_quote_limit", "supported_size_decimals", "supported_price_decimals", "supported_quote_decimals", "size_decimals", "price_decimals", "last_trade_price", "daily_trades_count", "daily_base_token_volume", "daily_quote_token_volume", "daily_price_low", "daily_price_high", "daily_price_change", "daily_chart", "is_maker_fee_enabled", "is_taker_fee_enabled", "created_at", "multiplier", "start_timestamp", "end_timestamp", "settlement_type", "settlement_price", "settlement_cap", "outcome", "default_price", "operator_account_index", "is_frozen", "open_interest"]
+    __properties: ClassVar[List[str]] = ["symbol", "market_id", "market_type", "base_asset_id", "quote_asset_id", "status", "taker_fee", "maker_fee", "liquidation_fee", "min_base_amount", "min_quote_amount", "order_quote_limit", "supported_size_decimals", "supported_price_decimals", "supported_quote_decimals", "size_decimals", "price_decimals", "last_trade_price", "daily_trades_count", "daily_base_token_volume", "daily_quote_token_volume", "daily_price_low", "daily_price_high", "daily_price_change", "daily_chart", "is_maker_fee_enabled", "is_taker_fee_enabled", "created_at", "multiplier", "start_timestamp", "end_timestamp", "settlement_type", "settlement_price", "settlement_cap", "outcome", "default_price", "operator_account_index", "is_frozen", "open_interest", "mark_price", "option_type", "options_expiry_index", "strike"]
 
     @field_validator('market_type')
     def market_type_validate_enum(cls, value):
         """Validates the enum"""
-        if value not in set(['perp', 'spot', 'binary_options']):
-            raise ValueError("must be one of enum values ('perp', 'spot', 'binary_options')")
+        if value not in set(['perp', 'spot', 'binary_options', 'options_call', 'options_put']):
+            raise ValueError("must be one of enum values ('perp', 'spot', 'binary_options', 'options_call', 'options_put')")
         return value
 
     @field_validator('status')
@@ -94,6 +98,16 @@ class SpotOrderBookDetail(BaseModel):
         """Validates the enum"""
         if value not in set([0, 1, 2]):
             raise ValueError("must be one of enum values (0, 1, 2)")
+        return value
+
+    @field_validator('option_type')
+    def option_type_validate_enum(cls, value):
+        """Validates the enum"""
+        if value is None:
+            return value
+
+        if value not in set(['call', 'put']):
+            raise ValueError("must be one of enum values ('call', 'put')")
         return value
 
     model_config = ConfigDict(
@@ -142,6 +156,11 @@ class SpotOrderBookDetail(BaseModel):
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
+        # set to None if mark_price (nullable) is None
+        # and model_fields_set contains the field
+        if self.mark_price is None and "mark_price" in self.model_fields_set:
+            _dict['mark_price'] = None
+
         return _dict
 
     @classmethod
@@ -153,7 +172,7 @@ class SpotOrderBookDetail(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_construct(**{
+        _obj = cls.model_validate({
             "symbol": obj.get("symbol"),
             "market_id": obj.get("market_id"),
             "market_type": obj.get("market_type"),
@@ -192,7 +211,11 @@ class SpotOrderBookDetail(BaseModel):
             "default_price": obj.get("default_price"),
             "operator_account_index": obj.get("operator_account_index"),
             "is_frozen": obj.get("is_frozen"),
-            "open_interest": obj.get("open_interest")
+            "open_interest": obj.get("open_interest"),
+            "mark_price": obj.get("mark_price"),
+            "option_type": obj.get("option_type"),
+            "options_expiry_index": obj.get("options_expiry_index"),
+            "strike": obj.get("strike")
         })
         # store additional fields in additional_properties
         for _key in obj.keys():

@@ -36,6 +36,7 @@ from lighter.models.resp_create_rfq import RespCreateRFQ
 from lighter.models.resp_get_api_tokens import RespGetApiTokens
 from lighter.models.resp_get_lease_options import RespGetLeaseOptions
 from lighter.models.resp_get_leases import RespGetLeases
+from lighter.models.resp_get_mmp import RespGetMMP
 from lighter.models.resp_get_maker_only_api_keys import RespGetMakerOnlyApiKeys
 from lighter.models.resp_get_rfq import RespGetRFQ
 from lighter.models.resp_list_rfqs import RespListRFQs
@@ -68,6 +69,7 @@ class AccountApi:
         self.api_client = api_client
 
 
+    @validate_call
     async def account(
         self,
         by: StrictStr,
@@ -147,6 +149,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def account_with_http_info(
         self,
         by: StrictStr,
@@ -226,6 +229,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def account_without_preload_content(
         self,
         by: StrictStr,
@@ -379,6 +383,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def account_limits(
         self,
         account_index: StrictInt,
@@ -450,6 +455,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def account_limits_with_http_info(
         self,
         account_index: StrictInt,
@@ -521,6 +527,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def account_limits_without_preload_content(
         self,
         account_index: StrictInt,
@@ -654,6 +661,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def account_metadata(
         self,
         by: StrictStr,
@@ -733,6 +741,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def account_metadata_with_http_info(
         self,
         by: StrictStr,
@@ -812,6 +821,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def account_metadata_without_preload_content(
         self,
         by: StrictStr,
@@ -963,6 +973,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def accounts_by_l1_address(
         self,
         l1_address: StrictStr,
@@ -1034,6 +1045,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def accounts_by_l1_address_with_http_info(
         self,
         l1_address: StrictStr,
@@ -1105,6 +1117,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def accounts_by_l1_address_without_preload_content(
         self,
         l1_address: StrictStr,
@@ -1240,6 +1253,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def apikeys(
         self,
         account_index: StrictInt,
@@ -1315,6 +1329,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def apikeys_with_http_info(
         self,
         account_index: StrictInt,
@@ -1390,6 +1405,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def apikeys_without_preload_content(
         self,
         account_index: StrictInt,
@@ -1532,6 +1548,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def change_account_tier(
         self,
         account_index: StrictInt,
@@ -1607,6 +1624,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def change_account_tier_with_http_info(
         self,
         account_index: StrictInt,
@@ -1682,6 +1700,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def change_account_tier_without_preload_content(
         self,
         account_index: StrictInt,
@@ -1833,6 +1852,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def fee_tiers(
         self,
         filter: Optional[StrictStr] = None,
@@ -1900,6 +1920,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def fee_tiers_with_http_info(
         self,
         filter: Optional[StrictStr] = None,
@@ -1967,6 +1988,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def fee_tiers_without_preload_content(
         self,
         filter: Optional[StrictStr] = None,
@@ -2093,6 +2115,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def get_maker_only_api_keys(
         self,
         authorization: StrictStr,
@@ -2164,6 +2187,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def get_maker_only_api_keys_with_http_info(
         self,
         authorization: StrictStr,
@@ -2235,6 +2259,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def get_maker_only_api_keys_without_preload_content(
         self,
         authorization: StrictStr,
@@ -2368,6 +2393,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def l1_metadata(
         self,
         authorization: StrictStr,
@@ -2439,6 +2465,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def l1_metadata_with_http_info(
         self,
         authorization: StrictStr,
@@ -2510,6 +2537,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def l1_metadata_without_preload_content(
         self,
         authorization: StrictStr,
@@ -2643,6 +2671,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def leaderboard(
         self,
         type: StrictStr,
@@ -2726,6 +2755,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def leaderboard_with_http_info(
         self,
         type: StrictStr,
@@ -2809,6 +2839,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def leaderboard_without_preload_content(
         self,
         type: StrictStr,
@@ -2969,6 +3000,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def lease_options(
         self,
         _request_timeout: Union[
@@ -3032,6 +3064,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def lease_options_with_http_info(
         self,
         _request_timeout: Union[
@@ -3095,6 +3128,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def lease_options_without_preload_content(
         self,
         _request_timeout: Union[
@@ -3212,6 +3246,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def leases(
         self,
         account_index: Annotated[StrictInt, Field(description="Account index to fetch leases for")],
@@ -3291,6 +3326,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def leases_with_http_info(
         self,
         account_index: Annotated[StrictInt, Field(description="Account index to fetch leases for")],
@@ -3370,6 +3406,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def leases_without_preload_content(
         self,
         account_index: Annotated[StrictInt, Field(description="Account index to fetch leases for")],
@@ -3521,6 +3558,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def liquidations(
         self,
         authorization: StrictStr,
@@ -3604,6 +3642,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def liquidations_with_http_info(
         self,
         authorization: StrictStr,
@@ -3687,6 +3726,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def liquidations_without_preload_content(
         self,
         authorization: StrictStr,
@@ -3847,6 +3887,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def lit_lease(
         self,
         tx_info: Annotated[StrictStr, Field(description="Signed transaction info (JSON with L2 signature, L1 signature, etc.)")],
@@ -3926,6 +3967,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def lit_lease_with_http_info(
         self,
         tx_info: Annotated[StrictStr, Field(description="Signed transaction info (JSON with L2 signature, L1 signature, etc.)")],
@@ -4005,6 +4047,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def lit_lease_without_preload_content(
         self,
         tx_info: Annotated[StrictStr, Field(description="Signed transaction info (JSON with L2 signature, L1 signature, etc.)")],
@@ -4163,6 +4206,336 @@ class AccountApi:
 
 
 
+    @validate_call
+    async def mmp(
+        self,
+        account_index: StrictInt,
+        system_asset_index: Annotated[Optional[StrictInt], Field(description=" keep one system asset, by index")] = None,
+        symbol: Annotated[Optional[StrictStr], Field(description=" keep one system asset, by symbol; if both are given they must name the same system asset")] = None,
+        authorization: Annotated[Optional[StrictStr], Field(description=" make required after integ is done")] = None,
+        auth: Annotated[Optional[StrictStr], Field(description=" made optional to support header auth clients")] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RespGetMMP:
+        """mmp
+
+        Get the account's market maker protection (MMP) configs, one per system asset it was set for; system_asset_index or symbol keeps one. Limits are decimal strings in natural units (the transaction carries quantity and delta limits scaled by 10^MMPDeltaDecimals and vega limits by 10^MMPVegaDecimals of the system asset); a limit of 0 is off.
+
+        :param account_index: (required)
+        :type account_index: int
+        :param system_asset_index:  keep one system asset, by index
+        :type system_asset_index: int
+        :param symbol:  keep one system asset, by symbol; if both are given they must name the same system asset
+        :type symbol: str
+        :param authorization:  make required after integ is done
+        :type authorization: str
+        :param auth:  made optional to support header auth clients
+        :type auth: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._mmp_serialize(
+            account_index=account_index,
+            system_asset_index=system_asset_index,
+            symbol=symbol,
+            authorization=authorization,
+            auth=auth,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "RespGetMMP",
+            '400': "ResultCode",
+        }
+        response_data = await self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        await response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    @validate_call
+    async def mmp_with_http_info(
+        self,
+        account_index: StrictInt,
+        system_asset_index: Annotated[Optional[StrictInt], Field(description=" keep one system asset, by index")] = None,
+        symbol: Annotated[Optional[StrictStr], Field(description=" keep one system asset, by symbol; if both are given they must name the same system asset")] = None,
+        authorization: Annotated[Optional[StrictStr], Field(description=" make required after integ is done")] = None,
+        auth: Annotated[Optional[StrictStr], Field(description=" made optional to support header auth clients")] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[RespGetMMP]:
+        """mmp
+
+        Get the account's market maker protection (MMP) configs, one per system asset it was set for; system_asset_index or symbol keeps one. Limits are decimal strings in natural units (the transaction carries quantity and delta limits scaled by 10^MMPDeltaDecimals and vega limits by 10^MMPVegaDecimals of the system asset); a limit of 0 is off.
+
+        :param account_index: (required)
+        :type account_index: int
+        :param system_asset_index:  keep one system asset, by index
+        :type system_asset_index: int
+        :param symbol:  keep one system asset, by symbol; if both are given they must name the same system asset
+        :type symbol: str
+        :param authorization:  make required after integ is done
+        :type authorization: str
+        :param auth:  made optional to support header auth clients
+        :type auth: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._mmp_serialize(
+            account_index=account_index,
+            system_asset_index=system_asset_index,
+            symbol=symbol,
+            authorization=authorization,
+            auth=auth,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "RespGetMMP",
+            '400': "ResultCode",
+        }
+        response_data = await self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        await response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    @validate_call
+    async def mmp_without_preload_content(
+        self,
+        account_index: StrictInt,
+        system_asset_index: Annotated[Optional[StrictInt], Field(description=" keep one system asset, by index")] = None,
+        symbol: Annotated[Optional[StrictStr], Field(description=" keep one system asset, by symbol; if both are given they must name the same system asset")] = None,
+        authorization: Annotated[Optional[StrictStr], Field(description=" make required after integ is done")] = None,
+        auth: Annotated[Optional[StrictStr], Field(description=" made optional to support header auth clients")] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """mmp
+
+        Get the account's market maker protection (MMP) configs, one per system asset it was set for; system_asset_index or symbol keeps one. Limits are decimal strings in natural units (the transaction carries quantity and delta limits scaled by 10^MMPDeltaDecimals and vega limits by 10^MMPVegaDecimals of the system asset); a limit of 0 is off.
+
+        :param account_index: (required)
+        :type account_index: int
+        :param system_asset_index:  keep one system asset, by index
+        :type system_asset_index: int
+        :param symbol:  keep one system asset, by symbol; if both are given they must name the same system asset
+        :type symbol: str
+        :param authorization:  make required after integ is done
+        :type authorization: str
+        :param auth:  made optional to support header auth clients
+        :type auth: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._mmp_serialize(
+            account_index=account_index,
+            system_asset_index=system_asset_index,
+            symbol=symbol,
+            authorization=authorization,
+            auth=auth,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "RespGetMMP",
+            '400': "ResultCode",
+        }
+        response_data = await self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _mmp_serialize(
+        self,
+        account_index,
+        system_asset_index,
+        symbol,
+        authorization,
+        auth,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[str, Union[str, bytes]] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        # process the query parameters
+        if account_index is not None:
+            
+            _query_params.append(('account_index', account_index))
+            
+        if system_asset_index is not None:
+            
+            _query_params.append(('system_asset_index', system_asset_index))
+            
+        if symbol is not None:
+            
+            _query_params.append(('symbol', symbol))
+            
+        if auth is not None:
+            
+            _query_params.append(('auth', auth))
+            
+        # process the header parameters
+        if authorization is not None:
+            _header_params['authorization'] = authorization
+        # process the form parameters
+        # process the body parameter
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/mmp',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    @validate_call
     async def partner_stats(
         self,
         account_index: StrictInt,
@@ -4242,6 +4615,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def partner_stats_with_http_info(
         self,
         account_index: StrictInt,
@@ -4321,6 +4695,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def partner_stats_without_preload_content(
         self,
         account_index: StrictInt,
@@ -4474,6 +4849,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def pnl(
         self,
         by: StrictStr,
@@ -4569,6 +4945,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def pnl_with_http_info(
         self,
         by: StrictStr,
@@ -4664,6 +5041,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def pnl_without_preload_content(
         self,
         by: StrictStr,
@@ -4851,6 +5229,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def pnl_leaderboard(
         self,
         time_window: StrictStr,
@@ -4938,6 +5317,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def pnl_leaderboard_with_http_info(
         self,
         time_window: StrictStr,
@@ -5025,6 +5405,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def pnl_leaderboard_without_preload_content(
         self,
         time_window: StrictStr,
@@ -5196,6 +5577,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def position_funding(
         self,
         account_index: StrictInt,
@@ -5291,6 +5673,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def position_funding_with_http_info(
         self,
         account_index: StrictInt,
@@ -5386,6 +5769,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def position_funding_without_preload_content(
         self,
         account_index: StrictInt,
@@ -5574,6 +5958,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def public_pools_metadata(
         self,
         index: StrictInt,
@@ -5657,6 +6042,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def public_pools_metadata_with_http_info(
         self,
         index: StrictInt,
@@ -5740,6 +6126,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def public_pools_metadata_without_preload_content(
         self,
         index: StrictInt,
@@ -5900,6 +6287,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def referral_user_referrals(
         self,
         l1_address: StrictStr,
@@ -5991,6 +6379,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def referral_user_referrals_with_http_info(
         self,
         l1_address: StrictStr,
@@ -6082,6 +6471,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def referral_user_referrals_without_preload_content(
         self,
         l1_address: StrictStr,
@@ -6260,6 +6650,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def rfq_create(
         self,
         authorization: StrictStr,
@@ -6347,6 +6738,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def rfq_create_with_http_info(
         self,
         authorization: StrictStr,
@@ -6434,6 +6826,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def rfq_create_without_preload_content(
         self,
         authorization: StrictStr,
@@ -6606,6 +6999,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def rfq_get(
         self,
         authorization: StrictStr,
@@ -6677,6 +7071,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def rfq_get_with_http_info(
         self,
         authorization: StrictStr,
@@ -6748,6 +7143,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def rfq_get_without_preload_content(
         self,
         authorization: StrictStr,
@@ -6881,6 +7277,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def rfq_list(
         self,
         authorization: StrictStr,
@@ -6964,6 +7361,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def rfq_list_with_http_info(
         self,
         authorization: StrictStr,
@@ -7047,6 +7445,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def rfq_list_without_preload_content(
         self,
         authorization: StrictStr,
@@ -7207,6 +7606,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def rfq_respond(
         self,
         authorization: StrictStr,
@@ -7282,6 +7682,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def rfq_respond_with_http_info(
         self,
         authorization: StrictStr,
@@ -7357,6 +7758,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def rfq_respond_without_preload_content(
         self,
         authorization: StrictStr,
@@ -7508,6 +7910,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def rfq_update(
         self,
         authorization: StrictStr,
@@ -7583,6 +7986,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def rfq_update_with_http_info(
         self,
         authorization: StrictStr,
@@ -7658,6 +8062,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def rfq_update_without_preload_content(
         self,
         authorization: StrictStr,
@@ -7809,6 +8214,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def set_api_key_restrictions(
         self,
         account_index: Annotated[StrictInt, Field(description="Account that owns the key.")],
@@ -7908,6 +8314,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def set_api_key_restrictions_with_http_info(
         self,
         account_index: Annotated[StrictInt, Field(description="Account that owns the key.")],
@@ -8007,6 +8414,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def set_api_key_restrictions_without_preload_content(
         self,
         account_index: Annotated[StrictInt, Field(description="Account that owns the key.")],
@@ -8201,6 +8609,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def set_maker_only_api_keys(
         self,
         authorization: StrictStr,
@@ -8276,6 +8685,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def set_maker_only_api_keys_with_http_info(
         self,
         authorization: StrictStr,
@@ -8351,6 +8761,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def set_maker_only_api_keys_without_preload_content(
         self,
         authorization: StrictStr,
@@ -8503,6 +8914,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def tokens(
         self,
         account_index: StrictInt,
@@ -8574,6 +8986,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def tokens_with_http_info(
         self,
         account_index: StrictInt,
@@ -8645,6 +9058,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def tokens_without_preload_content(
         self,
         account_index: StrictInt,
@@ -8778,6 +9192,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def tokens_create(
         self,
         name: StrictStr,
@@ -8865,6 +9280,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def tokens_create_with_http_info(
         self,
         name: StrictStr,
@@ -8952,6 +9368,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def tokens_create_without_preload_content(
         self,
         name: StrictStr,
@@ -9124,6 +9541,7 @@ class AccountApi:
 
 
 
+    @validate_call
     async def tokens_revoke(
         self,
         token_id: StrictInt,
@@ -9199,6 +9617,7 @@ class AccountApi:
         ).data
 
 
+    @validate_call
     async def tokens_revoke_with_http_info(
         self,
         token_id: StrictInt,
@@ -9274,6 +9693,7 @@ class AccountApi:
         )
 
 
+    @validate_call
     async def tokens_revoke_without_preload_content(
         self,
         token_id: StrictInt,

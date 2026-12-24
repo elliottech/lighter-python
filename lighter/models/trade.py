@@ -85,8 +85,8 @@ class Trade(BaseModel):
     @field_validator('market_kind')
     def market_kind_validate_enum(cls, value):
         """Validates the enum"""
-        if value not in set(['spot', 'bo', 'perps']):
-            raise ValueError("must be one of enum values ('spot', 'bo', 'perps')")
+        if value not in set(['spot', 'bo', 'perps', 'options']):
+            raise ValueError("must be one of enum values ('spot', 'bo', 'perps', 'options')")
         return value
 
     model_config = ConfigDict(
@@ -146,7 +146,7 @@ class Trade(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_construct(**{
+        _obj = cls.model_validate({
             "trade_id": obj.get("trade_id"),
             "tx_hash": obj.get("tx_hash"),
             "type": obj.get("type"),

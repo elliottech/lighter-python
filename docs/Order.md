@@ -46,6 +46,7 @@ Name | Type | Description | Notes
 **order_version** | **int** |  | 
 **market_symbol** | **str** |  | 
 **market_kind** | **str** |  | 
+**mmp_version** | **int** |  | [optional] 
 
 ## Example
 
