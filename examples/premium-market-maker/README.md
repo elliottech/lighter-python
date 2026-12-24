@@ -21,7 +21,7 @@ examples/premium-market-maker/
 ├── README.md            # this file
 ├── .env.example         # template for secrets (committed, no real values)
 ├── .env                 # real secrets (gitignored, never committed)
-├── config.example.json  # non-secret settings (committed)
+├── config.json          # non-secret settings (market_index, order_size, spread_usd)
 ├── setup_keys.py        # one-time: create + register API keys, mark them maker-only, write .env
 ├── config.py            # loads .env + config.json, resolves the endpoint profile & market meta
 ├── api_key_pool.py      # API key pool, monotonic timestamp nonces, HTTP send_tx, auth tokens
@@ -37,8 +37,7 @@ examples/premium-market-maker/
 cd examples/premium-market-maker
 cp .env.example .env               # fill in LIGHTER_ENV and LIGHTER_ETH_PRIVATE_KEY
 python setup_keys.py               # registers API keys, marks them maker-only, writes .env
-cp config.example.json config.json # adjust market_index, order_size, spread_usd
-python main.py
+python main.py                     # edit config.json first if needed
 ```
 
 ---
@@ -48,7 +47,7 @@ python main.py
 Two files, split by whether the value is secret:
 
 - **`.env`** (copy of `.env.example`, gitignored): `LIGHTER_ENV` (`mainnet | testnet | robinhood | robinhood_testnet`) and `LIGHTER_ETH_PRIVATE_KEY` (only needed by `setup_keys.py`; delete it after setup). `setup_keys.py` writes `LIGHTER_ACCOUNT_INDEX`, `LIGHTER_API_KEY_START`, and `LIGHTER_API_PRIVATE_KEYS`.
-- **`config.json`** (copy of `config.example.json`): `market_index`, `order_size`, and `spread_usd`.
+- **`config.json`**: `market_index`, `order_size`, and `spread_usd`.
 
 ---
 
