@@ -91,8 +91,8 @@ class Quoter:
         return pending.status if pending is not None else OrderStatus.OPEN
 
     def next_order_version(self) -> int:
-        now_us = int(time.time() * 1_000_000)
-        self._last_order_version = max(now_us, self._last_order_version + 1)
+        now_ms = int(time.time() * 1000)
+        self._last_order_version = max(now_ms, self._last_order_version + 1)
         return self._last_order_version
 
     def next_client_order_index(self) -> int:
