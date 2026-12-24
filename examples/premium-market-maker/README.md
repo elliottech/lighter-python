@@ -27,7 +27,8 @@ examples/premium-market-maker/
 ├── api_key_pool.py      # API key pool, monotonic timestamp nonces, HTTP send_tx, auth tokens
 ├── account_state.py     # open orders from account_market/<market>/<account>
 ├── quoter.py            # the strategy: mark_price ± spread_usd, create vs modify
-└── main.py              # wiring, subscription WS, startup checks, shutdown
+├── ws_feed.py           # subscription WS for market_stats + account_market
+└── main.py              # startup checks, wiring, graceful shutdown
 ```
 
 **Quickstart**
@@ -75,9 +76,9 @@ Two files, split by whether the value is secret:
 
 ---
 
-## 5. State, quoting & shutdown (`account_state.py`, `quoter.py`, `main.py`)
+## 5. State, quoting, WS feed & shutdown (`account_state.py`, `quoter.py`, `ws_feed.py`, `main.py`)
 
-- **`main.py`** opens one subscription WebSocket for `market_stats/<market>` (`mark_price`) and authenticated `account_market/<market>/<account>` (own open orders), resetting state and reconnecting on disconnect.
+- **`ws_feed.py`** opens one auto-reconnecting subscription WebSocket for `market_stats/<market>` (`mark_price`) and authenticated `account_market/<market>/<account>` (own open orders), resetting state on disconnect.
 - **`account_state.py`** mirrors exchange-confirmed open orders (`ServerOrder`).
 - **`quoter.py`** tracks in-flight order states via `OrderStatus` (`OPEN`, `CREATING`, `MODIFYING`, `CANCELING`) with 10s timeout rollback, cancels extra open orders beyond 1 bid / 1 ask, and quotes `mark_price ± spread_usd` concurrently using `ORDER_TIME_IN_FORCE_POST_ONLY`, `SELF_TRADE_BEHAVIOR_REDUCE`, market min-base/min-quote clamping, modify initial-size math (`server_initial + (wanted_remaining - server_remaining)`), and monotonic microsecond `order_version`.
 - On `SIGINT`/`SIGTERM`, `main.py` sends an immediate `cancel_all_orders`, waits up to 5s for orders to clear, and closes the client.
