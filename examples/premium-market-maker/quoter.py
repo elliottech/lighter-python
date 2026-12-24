@@ -1,8 +1,10 @@
 import asyncio
+from dataclasses import dataclass
 from decimal import Decimal, ROUND_DOWN, ROUND_UP
+from enum import Enum
 import logging
 import time
-from typing import Optional
+from typing import Dict, List, Optional
 
 import lighter
 
@@ -11,6 +13,23 @@ from api_key_pool import ApiKeyPool
 from config import BotConfig, MarketMeta
 
 log = logging.getLogger(__name__)
+
+IN_FLIGHT_TIMEOUT_S = 10.0
+
+
+class OrderStatus(Enum):
+    OPEN = "open"
+    CREATING = "creating"
+    MODIFYING = "modifying"
+    CANCELING = "canceling"
+
+
+@dataclass
+class PendingOrder:
+    status: OrderStatus
+    is_ask: bool
+    sent_at: float
+    wanted_order_version: Optional[int] = None
 
 
 def round_price_to_int(price: Decimal, meta: MarketMeta, *, is_ask: bool) -> int:
@@ -66,8 +85,17 @@ class Quoter:
         self.state = state
         self.pool = pool
         self.mark_price: Optional[Decimal] = None
+        self._pending: Dict[int, PendingOrder] = {}
         self._last_order_version = 0
         self._next_coi = int(time.time() * 1000) % 1_000_000_000
+
+    def reset(self) -> None:
+        self.mark_price = None
+        self._pending.clear()
+
+    def order_status(self, client_order_index: int) -> OrderStatus:
+        pending = self._pending.get(client_order_index)
+        return pending.status if pending is not None else OrderStatus.OPEN
 
     def next_order_version(self) -> int:
         now_us = int(time.time() * 1_000_000)
@@ -78,11 +106,62 @@ class Quoter:
         self._next_coi += 1
         return self._next_coi
 
+    def _reconcile_pending(self) -> None:
+        """Clear pending entries confirmed by account_market or past the timeout."""
+        now = time.monotonic()
+        for coi, pending in list(self._pending.items()):
+            srv = self.state.orders.get(coi)
+            if pending.status == OrderStatus.CREATING and srv is not None:
+                self._pending.pop(coi, None)
+            elif pending.status == OrderStatus.MODIFYING and (
+                srv is None or srv.order_version == pending.wanted_order_version
+            ):
+                self._pending.pop(coi, None)
+            elif pending.status == OrderStatus.CANCELING and srv is None:
+                self._pending.pop(coi, None)
+            elif (now - pending.sent_at) >= IN_FLIGHT_TIMEOUT_S:
+                log.warning(
+                    "Order %s (%s) timed out waiting for account_market; rolling back",
+                    coi,
+                    pending.status.value,
+                )
+                self._pending.pop(coi, None)
+
+    def _own_order(self, is_ask: bool) -> Optional[ServerOrder]:
+        for srv in self.state.orders.values():
+            if srv.is_ask == is_ask:
+                return srv
+        return None
+
+    def _extra_orders(self) -> List[ServerOrder]:
+        """Any open orders beyond 1 bid and 1 ask that are not already being canceled."""
+        seen_bid = False
+        seen_ask = False
+        extras: List[ServerOrder] = []
+        for srv in self.state.orders.values():
+            if srv.is_ask:
+                if not seen_ask:
+                    seen_ask = True
+                    continue
+            else:
+                if not seen_bid:
+                    seen_bid = True
+                    continue
+            if self.order_status(srv.client_order_index) != OrderStatus.CANCELING:
+                extras.append(srv)
+        return extras
+
     async def step(self) -> None:
-        self.state.expire_timed_out()
-        if self.mark_price is None or not self.state.ready:
+        if not self.state.ready:
             return
-        if self.state.has_in_flight():
+        self._reconcile_pending()
+
+        extras = self._extra_orders()
+        if extras:
+            await asyncio.gather(*(self._cancel_extra_order(o) for o in extras))
+            return
+
+        if self.mark_price is None or self._pending:
             return
 
         target_bid = self.mark_price - self.config.spread_usd
@@ -101,39 +180,62 @@ class Quoter:
         if price_int <= 0:
             return
 
-        order = self.state.own_order(is_ask)
-        if order is None:
-            size_int = clamp_order_size_int(self.config.order_size, target_price, self.meta)
-            coi = self.next_client_order_index()
-            self.state.mark_creating(coi, is_ask)
-            try:
-                resp = await self.pool.send(
-                    self.pool.signer.sign_create_order,
-                    market_index=self.meta.market_index,
-                    client_order_index=coi,
-                    base_amount=size_int,
-                    price=price_int,
-                    is_ask=is_ask,
-                    order_type=lighter.SignerClient.ORDER_TYPE_LIMIT,
-                    time_in_force=lighter.SignerClient.ORDER_TIME_IN_FORCE_POST_ONLY,
-                    self_trade_behavior_mode=lighter.SignerClient.SELF_TRADE_BEHAVIOR_REDUCE,
-                )
-                if resp.code != 200:
-                    log.warning("CREATE %s coi=%s rejected: code=%s msg=%s", side, coi, resp.code, resp.message)
-                    self.state.on_tx_failed(coi)
-                    return
-            except Exception as exc:
-                log.warning("CREATE %s coi=%s failed: %s", side, coi, exc)
-                self.state.on_tx_failed(coi)
+        srv = self._own_order(is_ask)
+        if srv is None:
+            await self._create_order(is_ask=is_ask, side=side, target_price=target_price, price_int=price_int)
+            return
+
+        if self.order_status(srv.client_order_index) != OrderStatus.OPEN:
+            return
+
+        await self._modify_order(srv=srv, side=side, target_price=target_price, price_int=price_int)
+
+    async def _create_order(
+        self,
+        *,
+        is_ask: bool,
+        side: str,
+        target_price: Decimal,
+        price_int: int,
+    ) -> None:
+        size_int = clamp_order_size_int(self.config.order_size, target_price, self.meta)
+        coi = self.next_client_order_index()
+        self._pending[coi] = PendingOrder(
+            status=OrderStatus.CREATING,
+            is_ask=is_ask,
+            sent_at=time.monotonic(),
+        )
+        try:
+            resp = await self.pool.send(
+                self.pool.signer.sign_create_order,
+                market_index=self.meta.market_index,
+                client_order_index=coi,
+                base_amount=size_int,
+                price=price_int,
+                is_ask=is_ask,
+                order_type=lighter.SignerClient.ORDER_TYPE_LIMIT,
+                time_in_force=lighter.SignerClient.ORDER_TIME_IN_FORCE_POST_ONLY,
+                self_trade_behavior_mode=lighter.SignerClient.SELF_TRADE_BEHAVIOR_REDUCE,
+            )
+            if resp.code != 200:
+                log.warning("CREATE %s coi=%s rejected: code=%s msg=%s", side, coi, resp.code, resp.message)
+                self._pending.pop(coi, None)
                 return
-            log.info("CREATE %s coi=%s price=%s size=%s", side, coi, target_price, size_int)
+        except Exception as exc:
+            log.warning("CREATE %s coi=%s failed: %s", side, coi, exc)
+            self._pending.pop(coi, None)
             return
+        log.info("CREATE %s coi=%s price=%s size=%s", side, coi, target_price, size_int)
 
-        if order.in_flight or order.server is None:
-            return
-
-        srv = order.server
-        srv_price_int = round_price_to_int(srv.price, self.meta, is_ask=is_ask)
+    async def _modify_order(
+        self,
+        *,
+        srv: ServerOrder,
+        side: str,
+        target_price: Decimal,
+        price_int: int,
+    ) -> None:
+        srv_price_int = round_price_to_int(srv.price, self.meta, is_ask=srv.is_ask)
         new_initial_int = compute_modify_initial_size_int(
             srv.initial_size,
             srv.remaining_size,
@@ -145,8 +247,14 @@ class Quoter:
         if price_int == srv_price_int and new_initial_int == srv_initial_int:
             return
 
+        coi = srv.client_order_index
         version = self.next_order_version()
-        self.state.mark_modifying(order.client_order_index, version)
+        self._pending[coi] = PendingOrder(
+            status=OrderStatus.MODIFYING,
+            is_ask=srv.is_ask,
+            sent_at=time.monotonic(),
+            wanted_order_version=version,
+        )
         try:
             resp = await self.pool.send(
                 self.pool.signer.sign_modify_order,
@@ -158,23 +266,23 @@ class Quoter:
                 order_version=version,
             )
             if resp.code != 200:
-                log.warning(
-                    "MODIFY %s coi=%s rejected: code=%s msg=%s",
-                    side,
-                    order.client_order_index,
-                    resp.code,
-                    resp.message,
-                )
-                self.state.on_tx_failed(order.client_order_index)
+                log.warning("MODIFY %s coi=%s rejected: code=%s msg=%s", side, coi, resp.code, resp.message)
+                self._pending.pop(coi, None)
                 return
         except Exception as exc:
-            log.warning("MODIFY %s coi=%s failed: %s", side, order.client_order_index, exc)
-            self.state.on_tx_failed(order.client_order_index)
+            log.warning("MODIFY %s coi=%s failed: %s", side, coi, exc)
+            self._pending.pop(coi, None)
             return
-        log.info("MODIFY %s coi=%s price=%s->%s", side, order.client_order_index, srv.price, target_price)
+        log.info("MODIFY %s coi=%s price=%s->%s", side, coi, srv.price, target_price)
 
-    async def cancel_extra_order(self, srv: ServerOrder) -> None:
-        log.warning("Canceling untracked extra order order_index=%s coi=%s", srv.order_index, srv.client_order_index)
+    async def _cancel_extra_order(self, srv: ServerOrder) -> None:
+        coi = srv.client_order_index
+        log.warning("Canceling untracked extra order order_index=%s coi=%s", srv.order_index, coi)
+        self._pending[coi] = PendingOrder(
+            status=OrderStatus.CANCELING,
+            is_ask=srv.is_ask,
+            sent_at=time.monotonic(),
+        )
         try:
             resp = await self.pool.send(
                 self.pool.signer.sign_cancel_order,
@@ -183,8 +291,10 @@ class Quoter:
             )
             if resp.code != 200:
                 log.warning("Cancel extra order %s rejected: %s %s", srv.order_index, resp.code, resp.message)
+                self._pending.pop(coi, None)
         except Exception as exc:
             log.warning("Cancel extra order %s failed: %s", srv.order_index, exc)
+            self._pending.pop(coi, None)
 
     async def cancel_all_immediate(self) -> None:
         log.info("Sending immediate cancel-all for market %s", self.meta.market_index)

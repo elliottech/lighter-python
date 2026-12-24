@@ -1,8 +1,7 @@
 from dataclasses import dataclass
 from decimal import Decimal
 import logging
-import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict
 
 log = logging.getLogger(__name__)
 
@@ -18,17 +17,6 @@ class ServerOrder:
     filled_size: Decimal
     order_version: int
     status: str
-
-
-@dataclass
-class TrackedOrder:
-    client_order_index: int
-    is_ask: bool
-    server: Optional[ServerOrder] = None
-    in_flight: bool = False
-    in_flight_kind: Optional[str] = None  # "create" | "modify"
-    wanted_order_version: Optional[int] = None
-    sent_at: float = 0.0
 
 
 def parse_server_order(raw: Dict[str, Any]) -> ServerOrder:
@@ -50,10 +38,10 @@ def is_terminal_status(status: str) -> bool:
 
 
 class AccountState:
-    """In-memory own orders and position updated from account_market/<market>/<account>."""
+    """Exchange-confirmed own orders and position from account_market/<market>/<account>."""
 
     def __init__(self) -> None:
-        self.orders: Dict[int, TrackedOrder] = {}
+        self.orders: Dict[int, ServerOrder] = {}
         self.position: Decimal = Decimal("0")
         self.total_filled: Decimal = Decimal("0")
         self.ready: bool = False
@@ -63,123 +51,35 @@ class AccountState:
         self.position = Decimal("0")
         self.ready = False
 
-    def own_order(self, is_ask: bool) -> Optional[TrackedOrder]:
-        for order in self.orders.values():
-            if order.is_ask == is_ask:
-                return order
-        return None
-
-    def has_in_flight(self) -> bool:
-        return any(order.in_flight for order in self.orders.values())
-
-    def mark_creating(self, client_order_index: int, is_ask: bool) -> TrackedOrder:
-        order = TrackedOrder(
-            client_order_index=client_order_index,
-            is_ask=is_ask,
-            server=None,
-            in_flight=True,
-            in_flight_kind="create",
-            sent_at=time.monotonic(),
-        )
-        self.orders[client_order_index] = order
-        return order
-
-    def mark_modifying(self, client_order_index: int, order_version: int) -> None:
-        order = self.orders[client_order_index]
-        order.in_flight = True
-        order.in_flight_kind = "modify"
-        order.wanted_order_version = order_version
-        order.sent_at = time.monotonic()
-
-    def on_tx_failed(self, client_order_index: int) -> None:
-        """Clear in-flight state and fall back to what the exchange last reported."""
-        order = self.orders.get(client_order_index)
-        if order is None:
-            return
-        order.in_flight = False
-        order.in_flight_kind = None
-        order.wanted_order_version = None
-        if order.server is None:
-            self.orders.pop(client_order_index, None)
-
-    def expire_timed_out(self, timeout_s: float = 10.0) -> List[int]:
-        ts = time.monotonic()
-        expired = [
-            coi
-            for coi, order in list(self.orders.items())
-            if order.in_flight and (ts - order.sent_at) >= timeout_s
-        ]
-        for coi in expired:
-            log.warning("Order %s timed out waiting for account_market update; rolling back", coi)
-            self.on_tx_failed(coi)
-        return expired
-
-    def apply_snapshot(self, message: Dict[str, Any]) -> List[ServerOrder]:
+    def apply_snapshot(self, message: Dict[str, Any]) -> None:
         self.orders.clear()
         self._update_position(message.get("position"))
-        extras: List[ServerOrder] = []
         for raw in message.get("orders") or []:
             srv = parse_server_order(raw)
-            if srv.status != "open":
-                continue
-            if self.own_order(srv.is_ask) is None:
-                self.orders[srv.client_order_index] = TrackedOrder(
-                    client_order_index=srv.client_order_index,
-                    is_ask=srv.is_ask,
-                    server=srv,
-                    in_flight=False,
-                )
-            else:
-                extras.append(srv)
+            if srv.status == "open":
+                self.orders[srv.client_order_index] = srv
         self.ready = True
-        return extras
 
-    def apply_update(self, message: Dict[str, Any]) -> List[ServerOrder]:
+    def apply_update(self, message: Dict[str, Any]) -> None:
         self._update_position(message.get("position"))
-        extras: List[ServerOrder] = []
         for raw in message.get("orders") or []:
             srv = parse_server_order(raw)
-            order = self.orders.get(srv.client_order_index)
+            prev = self.orders.get(srv.client_order_index)
 
             # Track fills strictly from filled_base_amount, never (initial - remaining),
             # because canceled orders report remaining_base_amount == 0.
-            prev_filled = order.server.filled_size if (order and order.server) else Decimal("0")
+            prev_filled = prev.filled_size if prev is not None else Decimal("0")
             if srv.filled_size > prev_filled:
                 self.total_filled += srv.filled_size - prev_filled
 
             if is_terminal_status(srv.status):
                 self.orders.pop(srv.client_order_index, None)
+            elif srv.status in ("pending", "in-progress"):
                 continue
-
-            if srv.status in ("pending", "in-progress"):
-                continue
-
-            if srv.status != "open":
-                log.warning("Unexpected order status %r for coi=%s", srv.status, srv.client_order_index)
-                continue
-
-            if order is not None:
-                order.server = srv
-                if order.in_flight_kind == "create":
-                    order.in_flight = False
-                    order.in_flight_kind = None
-                elif (
-                    order.in_flight_kind == "modify"
-                    and order.wanted_order_version == srv.order_version
-                ):
-                    order.in_flight = False
-                    order.in_flight_kind = None
-                    order.wanted_order_version = None
-            elif self.own_order(srv.is_ask) is None:
-                self.orders[srv.client_order_index] = TrackedOrder(
-                    client_order_index=srv.client_order_index,
-                    is_ask=srv.is_ask,
-                    server=srv,
-                    in_flight=False,
-                )
+            elif srv.status == "open":
+                self.orders[srv.client_order_index] = srv
             else:
-                extras.append(srv)
-        return extras
+                log.warning("Unexpected order status %r for coi=%s", srv.status, srv.client_order_index)
 
     def _update_position(self, raw_pos: Any) -> None:
         if not isinstance(raw_pos, dict):

@@ -66,15 +66,11 @@ async def run_subscription_ws(
                             if not stop_event.is_set():
                                 await quoter.step()
                     elif msg_type == "subscribed/account_market":
-                        extras = state.apply_snapshot(msg)
-                        for extra in extras:
-                            asyncio.create_task(quoter.cancel_extra_order(extra))
+                        state.apply_snapshot(msg)
                         if not stop_event.is_set():
                             await quoter.step()
                     elif msg_type == "update/account_market":
-                        extras = state.apply_update(msg)
-                        for extra in extras:
-                            asyncio.create_task(quoter.cancel_extra_order(extra))
+                        state.apply_update(msg)
                         if not stop_event.is_set():
                             await quoter.step()
         except asyncio.CancelledError:
@@ -89,7 +85,7 @@ async def run_subscription_ws(
                     await ping_task
                 except asyncio.CancelledError:
                     pass
-            quoter.mark_price = None
+            quoter.reset()
             state.reset()
 
         if not stop_event.is_set():
