@@ -281,6 +281,9 @@ async def watch_order(s: SimpleNamespace, coi: int, predicate: Callable[[Dict[st
             return order
         await asyncio.sleep(0.05)
     order = await fetch_order(s, coi)
+    ws = s.ws_orders.get(coi)
+    if ws and predicate(ws) and (not is_resting(ws) or order is None or ws["filled_base"] > order["filled_base"]):
+        return ws
     return order if order and predicate(order) else None
 
 
