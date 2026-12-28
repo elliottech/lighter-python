@@ -2,108 +2,97 @@
 Chase limit order.
 
 Keeps one post-only limit order at the best bid (buy) or best ask (sell) and
-moves it with modify_order every REPRICE_INTERVAL_S until TOTAL_SIZE is filled.
-The order is canceled when the script stops.
+moves it with modify_order every REPRICE_INTERVAL_S as the book moves, until
+TOTAL_SIZE is filled. Only RESTING_CHUNK_SIZE rests at a time. A remainder too
+small to rest is taken out with a market order. The resting order is canceled
+when the script stops.
 """
 
 import asyncio
-import time
-from typing import Any, Dict, Optional
+from typing import Optional
 
 from examples.strategies.common import (
-    ORDER_EXPIRY_MS,
-    RESTING_STATUSES,
+    PER_SLICE_SLIPPAGE_PCT,
     STRATEGY_CHASE,
-    cap_at_index,
-    get_lighter_integrator_fees,
-    load_market,
-    new_state,
-    next_client_order_index,
+    StrategyAbort,
+    cap_at_bound,
+    index_bound,
+    is_resting,
+    min_slice_size,
+    modify_order,
     round_price,
-    setup,
-    stream,
-    to_units,
+    round_size,
+    sleep,
+    start,
+    stop,
+    submit_order,
+    worst_price,
 )
 
 MARKET_ID = 0
 IS_ASK = False  # False = buy, True = sell
 TOTAL_SIZE = 0.2
-MAX_INDEX_DISTANCE_PCT = 3.0  # never chase further than this from the index price
+RESTING_CHUNK_SIZE = 0.1
+MAX_DISTANCE_PCT = 0.0  # rest this far behind the best bid/ask, 0 = at the top of the book
+MAX_INDEX_DISTANCE_PCT: Optional[float] = None  # extra cap on the distance past the index price
 REPRICE_INTERVAL_S = 5.0
 REDUCE_ONLY = False
 
 
+def bounded_price(s, reference: Optional[float], percent: float, is_short: bool) -> Optional[float]:
+    """The reference price moved by percent, never further past the index than allowed."""
+    if reference is None or not s.index:
+        return None
+    price = cap_at_bound(s, worst_price(percent, is_short, reference), index_bound(s, PER_SLICE_SLIPPAGE_PCT))
+    if MAX_INDEX_DISTANCE_PCT is not None:
+        price = cap_at_bound(s, price, index_bound(s, MAX_INDEX_DISTANCE_PCT))
+    return round_price(s, price)
+
+
+def chase_price(s) -> Optional[float]:
+    return bounded_price(s, s.ask if IS_ASK else s.bid, MAX_DISTANCE_PCT, not IS_ASK)
+
+
+async def submit_remaining(s) -> bool:
+    """Places the next resting chunk. Returns True when the strategy is done."""
+    price = chase_price(s)
+    if price is None:
+        return False
+
+    remaining = round_size(s, TOTAL_SIZE - s.filled_base)
+    if remaining < min_slice_size(s, price):
+        # too small to rest: take it with a market order
+        bound = bounded_price(s, s.bid if IS_ASK else s.ask, PER_SLICE_SLIPPAGE_PCT, IS_ASK)
+        if bound is not None:
+            await submit_order(s, remaining, bound, market=True)
+        return True
+
+    size = min(max(round_size(s, RESTING_CHUNK_SIZE), min_slice_size(s, price)), remaining)
+    await submit_order(s, size, price, post_only=True)
+    return False
+
+
 async def main():
-    client, api_client, ws_connect = setup()
-    size_decimals, price_decimals, min_base_amount, is_spot = await load_market(api_client, MARKET_ID)
-    fees = await get_lighter_integrator_fees(client, api_client, is_spot)
-
-    state = new_state()
-    filled = 0.0  # filled by orders that are already done
-    order: Optional[Dict[str, Any]] = None  # the working order: {"coi", "size", "price"}
-    order_index = None
-
-    async with ws_connect as ws:
-        reader = asyncio.create_task(stream(ws, client, MARKET_ID, is_spot, state))
-        try:
-            while True:
-                await asyncio.sleep(REPRICE_INTERVAL_S if order else 0.2)
-
-                update = state["orders"].get(order["coi"]) if order else None
-                if update:
-                    order_index = int(update["order_index"])
-                    if update["status"] not in RESTING_STATUSES:
-                        filled += float(update["filled_base_amount"])
-                        order, order_index = None, None
-
-                best = state["best_ask"] if IS_ASK else state["best_bid"]
-                if best is None or state["index_price"] is None:
-                    continue
-                price = round_price(
-                    cap_at_index(best, state["index_price"], MAX_INDEX_DISTANCE_PCT, IS_ASK),
-                    price_decimals,
-                    IS_ASK,
-                )
-
-                if order is None:
-                    size = round(TOTAL_SIZE - filled, size_decimals)
-                    if size < min_base_amount:
-                        break
-                    coi = next_client_order_index(STRATEGY_CHASE)
-                    _, _, err = await client.create_order(
-                        market_index=MARKET_ID,
-                        client_order_index=coi,
-                        base_amount=to_units(size, size_decimals),
-                        price=to_units(price, price_decimals),
-                        is_ask=IS_ASK,
-                        order_type=client.ORDER_TYPE_LIMIT,
-                        time_in_force=client.ORDER_TIME_IN_FORCE_POST_ONLY,
-                        reduce_only=REDUCE_ONLY,
-                        order_expiry=int(time.time() * 1000) + ORDER_EXPIRY_MS,
-                        **fees,
-                    )
-                    print(f"create size={size} price={price} err={err}")
-                    if err is None:
-                        order = {"coi": coi, "size": size, "price": price}
-                elif order_index is not None and price != order["price"]:
-                    _, _, err = await client.modify_order(
-                        market_index=MARKET_ID,
-                        order_index=order_index,
-                        base_amount=to_units(order["size"], size_decimals),
-                        price=to_units(price, price_decimals),
-                        **fees,
-                    )
-                    print(f"modify price={price} err={err}")
-                    if err is None:
-                        order["price"] = price
-        finally:
-            if order_index is not None:
-                await client.cancel_order(market_index=MARKET_ID, order_index=order_index)
-            reader.cancel()
-            await client.close()
-            await api_client.close()
-
-    print(f"done, filled {filled}/{TOTAL_SIZE}")
+    s = await start(MARKET_ID, IS_ASK, STRATEGY_CHASE, REDUCE_ONLY)
+    try:
+        while s.filled_base < TOTAL_SIZE:
+            order = next(iter(s.working.values()), None)
+            if order is None:
+                if await submit_remaining(s):
+                    break
+            else:
+                price = chase_price(s)
+                if price is not None and price != order["price"]:
+                    latest = await modify_order(s, order, order["size"], price)
+                    if latest and not is_resting(latest) and s.filled_base < TOTAL_SIZE:
+                        if await submit_remaining(s):
+                            break
+            await sleep(s, REPRICE_INTERVAL_S)
+    except StrategyAbort as e:
+        print(f"stopped: {e}")
+    finally:
+        await stop(s)
+        print(f"filled {s.filled_base}/{TOTAL_SIZE} for {s.filled_quote:.2f} quote")
 
 
 if __name__ == "__main__":
