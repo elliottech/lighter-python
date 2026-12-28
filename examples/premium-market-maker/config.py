@@ -38,10 +38,15 @@ def load_env(env_path: Path = BASE_DIR / ".env") -> Dict[str, str]:
         if not stripped or stripped.startswith("#") or "=" not in stripped:
             continue
         key, val = stripped.split("=", 1)
+        key = key.strip()
+        if key.startswith("export "):
+            key = key[len("export "):].strip()
         val = val.strip()
         if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
             val = val[1:-1]
-        values[key.strip()] = val
+        elif "#" in val:
+            val = val.split("#", 1)[0].strip()
+        values[key] = val
     return values
 
 
