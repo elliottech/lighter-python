@@ -47,7 +47,7 @@ python main.py                          # edit config.json first if needed
 Two files, split by whether the value is secret:
 
 - **`.env`** (copy of `.env.example`, gitignored): `LIGHTER_ENV` (`mainnet | testnet | robinhood | robinhood_testnet`) and `LIGHTER_ETH_PRIVATE_KEY` (only needed by `setup_keys.py`; delete it after setup). `setup_keys.py` writes `LIGHTER_ACCOUNT_INDEX`, `LIGHTER_API_KEY_START`, and `LIGHTER_API_PRIVATE_KEYS`.
-- **`config.json`**: `market_index`, `order_size`, and `spread_usd`.
+- **`config.json`**: `market_index` (`4095` is ETH on testnet; set `0` for ETH on mainnet), `order_size`, and `spread_usd`.
 
 ---
 
