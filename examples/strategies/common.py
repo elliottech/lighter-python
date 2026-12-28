@@ -342,6 +342,8 @@ async def modify_order(s: SimpleNamespace, order: Dict[str, Any], size: float, p
         return None
     finally:
         s.in_flight.discard(coi)
+        if coi in s.working and coi in s.ws_orders:
+            credit(s, s.ws_orders[coi])
 
 
 async def cancel_order(s: SimpleNamespace, order: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -354,10 +356,11 @@ async def cancel_order(s: SimpleNamespace, order: Dict[str, Any]) -> Optional[Di
             if latest is not None:
                 credit(s, latest)
                 return latest
-        s.working.pop(coi, None)
         return None
     except Exception as e:
         print(f"cancel {coi} failed: {e!r}")
         return None
     finally:
         s.in_flight.discard(coi)
+        if coi in s.working and coi in s.ws_orders:
+            credit(s, s.ws_orders[coi])
