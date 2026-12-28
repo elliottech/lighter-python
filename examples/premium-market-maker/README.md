@@ -16,7 +16,7 @@ Not profitable, not a strategy. Run it on testnet first.
 
 - **Maker-only API keys (`setup_keys.py`):** marks API keys as maker-only via `set_maker_only_api_keys` to bypass the tx scheduler.
 - **API key pool & `skip_nonce=1` (`api_key_pool.py`):** pools multiple keys in an `asyncio.Queue` with `NonceManagerType.NONE` and per-key monotonic millisecond nonces (`max(now_ms, last_nonce + 1)`), avoiding REST nonce round-trips and returning keys immediately after signing.
-- **Modify instead of cancel + create (`quoter.py`):** updates resting quotes in place with `sign_modify_order`, using `server_initial + (wanted_remaining - server_remaining)` for `initial_base_amount`, monotonic millisecond `order_version`, post-only TIF, `SELF_TRADE_BEHAVIOR_REDUCE`, and market min-base / min-quote clamping.
+- **Modify instead of cancel + create (`quoter.py`):** updates resting quotes in place with `sign_modify_order` instead of canceling and recreating them.
 
 ---
 
