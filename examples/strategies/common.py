@@ -15,7 +15,6 @@ from examples.utils import default_example_setup, ws_ping, ws_subscribe
 
 LIGHTER_INTEGRATOR_FEE_TICKS = 100  # 1 bp (0.01%)
 PER_SLICE_SLIPPAGE_PCT = 3.0
-ORDER_PRICE_GUARD_PCT = 10.0
 MIN_QUOTE_BUFFER = 1.05
 ORDER_CONFIRMATION_TIMEOUT_S = 10
 
@@ -237,17 +236,6 @@ async def sleep(s: SimpleNamespace, seconds: float, wake_on_fill: bool = True) -
         raise StrategyAbort(s.abort_reason)
 
 
-def check_guard(s: SimpleNamespace, price: float) -> None:
-    if s.abort_reason:
-        raise StrategyAbort(s.abort_reason)
-    ref = s.index or s.mark
-    if not ref:
-        raise StrategyAbort("No index price to check the order price against")
-    bound = ref * (1 - ORDER_PRICE_GUARD_PCT / 100) if s.is_ask else ref * (1 + ORDER_PRICE_GUARD_PCT / 100)
-    if cap_at_bound(s, price, bound) != price:
-        raise StrategyAbort(f"Order price {price} is more than {ORDER_PRICE_GUARD_PCT}% past the index price")
-
-
 def check_rejection(err: str) -> None:
     print(f"order rejected: {err}")
     match = re.search(r"code\W{1,3}(\d+)", err)
@@ -276,7 +264,8 @@ async def watch_order(s: SimpleNamespace, coi: int, predicate: Callable[[Dict[st
 async def submit_order(
     s: SimpleNamespace, size: float, price: float, market: bool = False, post_only: bool = False, expiry_s: int = 3600,
 ) -> Optional[Dict[str, Any]]:
-    check_guard(s, price)
+    if s.abort_reason:
+        raise StrategyAbort(s.abort_reason)
     order_type = s.client.ORDER_TYPE_MARKET if market else s.client.ORDER_TYPE_LIMIT
     tif = (
         s.client.ORDER_TIME_IN_FORCE_IMMEDIATE_OR_CANCEL if market
@@ -309,7 +298,8 @@ async def submit_order(
 
 
 async def modify_order(s: SimpleNamespace, order: Dict[str, Any], size: float, price: float) -> Optional[Dict[str, Any]]:
-    check_guard(s, price)
+    if s.abort_reason:
+        raise StrategyAbort(s.abort_reason)
     coi = order["coi"]
     s.in_flight.add(coi)
     try:
