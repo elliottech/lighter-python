@@ -1,6 +1,9 @@
 """
 Chase limit order.
 
+Standard accounts must approve Lighter as an integrator once before running this
+script (see examples/integrator/approve.py or approve in the Lighter web app).
+
 Keeps one post-only limit order at the best bid (buy) or best ask (sell) and
 moves it with modify_order every REPRICE_INTERVAL_S as the book moves, until
 TOTAL_SIZE is filled. Only RESTING_CHUNK_SIZE rests at a time. A remainder too
@@ -37,7 +40,6 @@ MAX_DISTANCE_PCT = 0.0  # rest this far behind the best bid/ask, 0 = at the top 
 MAX_INDEX_DISTANCE_PCT: Optional[float] = None  # extra cap on the distance past the index price
 REPRICE_INTERVAL_S = 5.0
 REDUCE_ONLY = False
-ETH_PRIVATE_KEY = ""  # needed once for Standard accounts if Lighter integrator is not approved yet (or set ETH_PRIVATE_KEY env)
 
 
 def bounded_price(s, reference: Optional[float], percent: float, is_short: bool) -> Optional[float]:
@@ -74,7 +76,7 @@ async def submit_remaining(s) -> bool:
 
 
 async def main():
-    s = await start(MARKET_ID, IS_ASK, STRATEGY_CHASE, REDUCE_ONLY, ETH_PRIVATE_KEY)
+    s = await start(MARKET_ID, IS_ASK, STRATEGY_CHASE, REDUCE_ONLY)
     try:
         while s.filled_base < TOTAL_SIZE:
             order = next(iter(s.working.values()), None)

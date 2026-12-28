@@ -1,6 +1,9 @@
 """
 Iceberg order.
 
+Standard accounts must approve Lighter as an integrator once before running this
+script (see examples/integrator/approve.py or approve in the Lighter web app).
+
 Works TOTAL_SIZE as small resting limit orders so only RESTING_CHUNK_SIZE is
 visible at a time, spread over at most MAX_RESTING_ORDERS orders. Every
 REPRICE_INTERVAL_S the resting orders whose price went stale are moved with
@@ -43,7 +46,6 @@ MAX_RESTING_ORDERS = 2
 POST_ONLY = True
 REPRICE_INTERVAL_S = 5.0
 REDUCE_ONLY = False
-ETH_PRIVATE_KEY = ""  # needed once for Standard accounts if Lighter integrator is not approved yet (or set ETH_PRIVATE_KEY env)
 
 
 def target_price(s) -> Optional[float]:
@@ -114,7 +116,7 @@ async def place_next_chunk(s, price: float) -> None:
 
 
 async def main():
-    s = await start(MARKET_ID, IS_ASK, STRATEGY_ICEBERG, REDUCE_ONLY, ETH_PRIVATE_KEY)
+    s = await start(MARKET_ID, IS_ASK, STRATEGY_ICEBERG, REDUCE_ONLY)
     try:
         while True:
             await reprice_outdated_orders(s)
