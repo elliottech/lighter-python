@@ -14,12 +14,9 @@ Not profitable, not a strategy. Run it on testnet first.
 
 ## Good practices demonstrated
 
-- **Maker-only API keys (`setup_keys.py`):** registers dedicated keys (indexes `>= 4`, avoiding index `0` used by the web app), verifies them with `check_client()`, and marks them maker-only via `set_maker_only_api_keys` to bypass the tx scheduler.
+- **Maker-only API keys (`setup_keys.py`):** marks API keys as maker-only via `set_maker_only_api_keys` to bypass the tx scheduler.
 - **API key pool & `skip_nonce=1` (`api_key_pool.py`):** pools multiple keys in an `asyncio.Queue` with `NonceManagerType.NONE` and per-key monotonic millisecond nonces (`max(now_ms, last_nonce + 1)`), avoiding REST nonce round-trips and returning keys immediately after signing.
-- **Endpoint profiles & split config (`config.py`, `.env`, `config.json`):** resolves API URL, WS URL, and chain ID from `lighter.get_endpoint_profile(...)` instead of hardcoding URLs, and keeps secrets in a `0600` `.env` (removing `LIGHTER_ETH_PRIVATE_KEY` after setup).
 - **Modify instead of cancel + create (`quoter.py`):** updates resting quotes in place with `sign_modify_order`, using `server_initial + (wanted_remaining - server_remaining)` for `initial_base_amount`, monotonic millisecond `order_version`, post-only TIF, `SELF_TRADE_BEHAVIOR_REDUCE`, and market min-base / min-quote clamping.
-- **Exchange-driven state & fast rollback (`account_state.py`, `quoter.py`, `ws_feed.py`):** tracks open orders by `order_index` from `account_market` snapshots/updates (adopting existing orders on startup and cancelling extras), keeps in-flight state in `Quoter`, rolls back immediately on `account_tx` failures (with a 10s timeout fallback), and resets state on WS reconnect.
-- **Clean shutdown (`main.py`):** drains any in-flight `Quoter.step()` submission before sending an immediate `cancel_all_orders` and waits for orders to clear before exiting.
 
 ---
 
