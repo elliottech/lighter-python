@@ -48,6 +48,7 @@ async def main() -> None:
         log.info("Shutting down...")
         stop_event.set()
         try:
+            await quoter.drain()
             await quoter.cancel_all_immediate()
             await _wait_for_no_orders(state, timeout_s=5.0)
         except Exception as exc:

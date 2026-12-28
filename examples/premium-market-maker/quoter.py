@@ -79,6 +79,7 @@ class Quoter:
         self.pool = pool
         self.mark_price: Optional[Decimal] = None
         self._pending: Dict[int, PendingOrder] = {}
+        self._step_lock = asyncio.Lock()
         self._last_order_version = 0
         self._next_coi = int(time.time() * 1000) % 1_000_000_000
 
@@ -167,7 +168,16 @@ class Quoter:
                 extras.append(srv)
         return extras
 
+    async def drain(self) -> None:
+        """Wait for any in-progress step() submission to finish before shutdown cancel-all."""
+        async with self._step_lock:
+            pass
+
     async def step(self) -> None:
+        async with self._step_lock:
+            await self._step_unlocked()
+
+    async def _step_unlocked(self) -> None:
         if not self.state.ready:
             return
         self._reconcile_pending()
