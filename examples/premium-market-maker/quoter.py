@@ -5,7 +5,7 @@ from enum import Enum
 import json
 import logging
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import lighter
 
@@ -78,7 +78,7 @@ class Quoter:
         self.state = state
         self.pool = pool
         self.mark_price: Optional[Decimal] = None
-        self._pending: Dict[int, PendingOrder] = {}
+        self._pending: Dict[Tuple[str, int], PendingOrder] = {}
         self._step_lock = asyncio.Lock()
         self._last_order_version = 0
         self._next_coi = int(time.time() * 1000) % 1_000_000_000
@@ -87,8 +87,8 @@ class Quoter:
         self.mark_price = None
         self._pending.clear()
 
-    def order_status(self, client_order_index: int) -> OrderStatus:
-        pending = self._pending.get(client_order_index)
+    def order_status(self, order_index: int) -> OrderStatus:
+        pending = self._pending.get(("oi", order_index))
         return pending.status if pending is not None else OrderStatus.OPEN
 
     def next_order_version(self) -> int:
@@ -106,14 +106,14 @@ class Quoter:
             tx_hash = tx.get("hash")
             if not tx_hash:
                 continue
-            for coi, pending in list(self._pending.items()):
+            for key, pending in list(self._pending.items()):
                 if pending.tx_hash != tx_hash:
                     continue
                 failed = int(tx.get("status", -1)) == TX_STATUS_FAILED
                 cancel_noop = pending.status == OrderStatus.CANCELING and self._has_cancel_app_error(tx)
                 if failed or cancel_noop:
-                    log.warning("Tx %s failed for coi=%s (%s); rolling back", tx_hash, coi, pending.status.value)
-                    self._pending.pop(coi, None)
+                    log.warning("Tx %s failed for %s=%s (%s); rolling back", tx_hash, key[0], key[1], pending.status.value)
+                    self._pending.pop(key, None)
 
     @staticmethod
     def _has_cancel_app_error(tx: Dict[str, Any]) -> bool:
@@ -126,23 +126,30 @@ class Quoter:
     def _reconcile_pending(self) -> None:
         """Clear pending entries confirmed by account_market or past the timeout."""
         now = time.monotonic()
-        for coi, pending in list(self._pending.items()):
-            srv = self.state.orders.get(coi)
-            if pending.status == OrderStatus.CREATING and srv is not None:
-                self._pending.pop(coi, None)
-            elif pending.status == OrderStatus.MODIFYING and (
-                srv is None or srv.order_version == pending.wanted_order_version
-            ):
-                self._pending.pop(coi, None)
-            elif pending.status == OrderStatus.CANCELING and srv is None:
-                self._pending.pop(coi, None)
-            elif (now - pending.sent_at) >= IN_FLIGHT_TIMEOUT_S:
+        for key, pending in list(self._pending.items()):
+            kind, ident = key
+            if pending.status == OrderStatus.CREATING:
+                if any(s.client_order_index == ident for s in self.state.orders.values()):
+                    self._pending.pop(key, None)
+                    continue
+            else:
+                srv = self.state.orders.get(ident)
+                if pending.status == OrderStatus.MODIFYING and (
+                    srv is None or srv.order_version == pending.wanted_order_version
+                ):
+                    self._pending.pop(key, None)
+                    continue
+                if pending.status == OrderStatus.CANCELING and srv is None:
+                    self._pending.pop(key, None)
+                    continue
+            if (now - pending.sent_at) >= IN_FLIGHT_TIMEOUT_S:
                 log.warning(
-                    "Order %s (%s) timed out waiting for account_market; rolling back",
-                    coi,
+                    "Order %s=%s (%s) timed out waiting for account_market; rolling back",
+                    kind,
+                    ident,
                     pending.status.value,
                 )
-                self._pending.pop(coi, None)
+                self._pending.pop(key, None)
 
     def _own_order(self, is_ask: bool) -> Optional[ServerOrder]:
         for srv in self.state.orders.values():
@@ -164,7 +171,7 @@ class Quoter:
                 if not seen_bid:
                     seen_bid = True
                     continue
-            if self.order_status(srv.client_order_index) != OrderStatus.CANCELING:
+            if self.order_status(srv.order_index) != OrderStatus.CANCELING:
                 extras.append(srv)
         return extras
 
@@ -211,7 +218,7 @@ class Quoter:
             await self._create_order(is_ask=is_ask, side=side, target_price=target_price, price_int=price_int)
             return
 
-        if self.order_status(srv.client_order_index) != OrderStatus.OPEN:
+        if self.order_status(srv.order_index) != OrderStatus.OPEN:
             return
 
         await self._modify_order(srv=srv, side=side, target_price=target_price, price_int=price_int)
@@ -226,7 +233,8 @@ class Quoter:
     ) -> None:
         size_int = clamp_order_size_int(self.config.order_size, target_price, self.meta)
         coi = self.next_client_order_index()
-        self._pending[coi] = PendingOrder(
+        key = ("coi", coi)
+        self._pending[key] = PendingOrder(
             status=OrderStatus.CREATING,
             sent_at=time.monotonic(),
         )
@@ -244,13 +252,13 @@ class Quoter:
             )
             if resp.code != 200:
                 log.warning("CREATE %s coi=%s rejected: code=%s msg=%s", side, coi, resp.code, resp.message)
-                self._pending.pop(coi, None)
+                self._pending.pop(key, None)
                 return
-            if coi in self._pending:
-                self._pending[coi].tx_hash = resp.tx_hash
+            if key in self._pending:
+                self._pending[key].tx_hash = resp.tx_hash
         except Exception as exc:
             log.warning("CREATE %s coi=%s failed: %s", side, coi, exc)
-            self._pending.pop(coi, None)
+            self._pending.pop(key, None)
             return
         log.info("CREATE %s coi=%s price=%s size=%s", side, coi, target_price, size_int)
 
@@ -274,9 +282,9 @@ class Quoter:
         if price_int == srv_price_int and new_initial_int == srv_initial_int:
             return
 
-        coi = srv.client_order_index
+        key = ("oi", srv.order_index)
         version = self.next_order_version()
-        self._pending[coi] = PendingOrder(
+        self._pending[key] = PendingOrder(
             status=OrderStatus.MODIFYING,
             sent_at=time.monotonic(),
             wanted_order_version=version,
@@ -292,21 +300,21 @@ class Quoter:
                 order_version=version,
             )
             if resp.code != 200:
-                log.warning("MODIFY %s coi=%s rejected: code=%s msg=%s", side, coi, resp.code, resp.message)
-                self._pending.pop(coi, None)
+                log.warning("MODIFY %s order_index=%s rejected: code=%s msg=%s", side, srv.order_index, resp.code, resp.message)
+                self._pending.pop(key, None)
                 return
-            if coi in self._pending:
-                self._pending[coi].tx_hash = resp.tx_hash
+            if key in self._pending:
+                self._pending[key].tx_hash = resp.tx_hash
         except Exception as exc:
-            log.warning("MODIFY %s coi=%s failed: %s", side, coi, exc)
-            self._pending.pop(coi, None)
+            log.warning("MODIFY %s order_index=%s failed: %s", side, srv.order_index, exc)
+            self._pending.pop(key, None)
             return
-        log.info("MODIFY %s coi=%s price=%s->%s", side, coi, srv.price, target_price)
+        log.info("MODIFY %s order_index=%s price=%s->%s", side, srv.order_index, srv.price, target_price)
 
     async def _cancel_extra_order(self, srv: ServerOrder) -> None:
-        coi = srv.client_order_index
-        log.warning("Canceling untracked extra order order_index=%s coi=%s", srv.order_index, coi)
-        self._pending[coi] = PendingOrder(
+        key = ("oi", srv.order_index)
+        log.warning("Canceling untracked extra order order_index=%s coi=%s", srv.order_index, srv.client_order_index)
+        self._pending[key] = PendingOrder(
             status=OrderStatus.CANCELING,
             sent_at=time.monotonic(),
         )
@@ -318,13 +326,13 @@ class Quoter:
             )
             if resp.code != 200:
                 log.warning("Cancel extra order %s rejected: %s %s", srv.order_index, resp.code, resp.message)
-                self._pending.pop(coi, None)
+                self._pending.pop(key, None)
                 return
-            if coi in self._pending:
-                self._pending[coi].tx_hash = resp.tx_hash
+            if key in self._pending:
+                self._pending[key].tx_hash = resp.tx_hash
         except Exception as exc:
             log.warning("Cancel extra order %s failed: %s", srv.order_index, exc)
-            self._pending.pop(coi, None)
+            self._pending.pop(key, None)
 
     async def cancel_all_immediate(self) -> None:
         log.info("Sending immediate cancel-all for market %s", self.meta.market_index)

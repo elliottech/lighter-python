@@ -45,18 +45,18 @@ class AccountState:
         for raw in message.get("orders") or []:
             if raw.get("status") == "open":
                 srv = parse_server_order(raw)
-                self.orders[srv.client_order_index] = srv
+                self.orders[srv.order_index] = srv
         self.ready = True
 
     def apply_update(self, message: Dict[str, Any]) -> None:
         for raw in message.get("orders") or []:
             status = str(raw.get("status", ""))
-            coi = int(raw["client_order_index"])
+            oi = int(raw["order_index"])
             if status == "filled" or status.startswith("canceled"):
-                self.orders.pop(coi, None)
+                self.orders.pop(oi, None)
             elif status in ("pending", "in-progress"):
                 continue
             elif status == "open":
-                self.orders[coi] = parse_server_order(raw)
+                self.orders[oi] = parse_server_order(raw)
             else:
-                log.warning("Unexpected order status %r for coi=%s", status, coi)
+                log.warning("Unexpected order status %r for order_index=%s", status, oi)
