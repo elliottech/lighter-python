@@ -35,9 +35,9 @@ examples/premium-market-maker/
 
 ```bash
 cd examples/premium-market-maker
-cp .env.example .env               # fill in LIGHTER_ENV and LIGHTER_ETH_PRIVATE_KEY
-python setup_keys.py               # registers API keys, marks them maker-only, writes .env
-python main.py                     # edit config.json first if needed
+cp .env.example .env && chmod 600 .env  # fill in LIGHTER_ENV and LIGHTER_ETH_PRIVATE_KEY
+python setup_keys.py                    # registers API keys, marks them maker-only, writes .env
+python main.py                          # edit config.json first if needed
 ```
 
 ---

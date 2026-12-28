@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import os
 from pathlib import Path
 from typing import Dict
 
@@ -32,7 +33,10 @@ def upsert_env_values(env_path: Path, updates: Dict[str, str]) -> None:
         out.append(line)
     for key, value in remaining.items():
         out.append(f"{key}={value}")
-    env_path.write_text("\n".join(out) + "\n")
+    fd = os.open(env_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write("\n".join(out) + "\n")
+    os.chmod(env_path, 0o600)
 
 
 async def resolve_account_index(api_client: lighter.ApiClient, eth_private_key: str) -> int:
