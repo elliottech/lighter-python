@@ -12,12 +12,6 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 log = logging.getLogger("premium-mm")
 
 
-async def _wait_for_no_orders(state: AccountState, timeout_s: float = 5.0) -> None:
-    deadline = asyncio.get_running_loop().time() + timeout_s
-    while state.orders and asyncio.get_running_loop().time() < deadline:
-        await asyncio.sleep(0.1)
-
-
 async def main() -> None:
     config = load_config()
     meta = await fetch_market_meta(config.profile.api_url, config.market_index)
@@ -47,12 +41,6 @@ async def main() -> None:
     finally:
         log.info("Shutting down...")
         stop_event.set()
-        try:
-            await quoter.drain()
-            await quoter.cancel_all_immediate()
-            await _wait_for_no_orders(state, timeout_s=5.0)
-        except Exception as exc:
-            log.warning("Shutdown cancel-all failed: %s", exc)
         sub_task.cancel()
         try:
             await sub_task

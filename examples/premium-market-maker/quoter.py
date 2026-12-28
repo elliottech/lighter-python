@@ -79,7 +79,6 @@ class Quoter:
         self.pool = pool
         self.mark_price: Optional[Decimal] = None
         self._pending: Dict[Tuple[str, int], PendingOrder] = {}
-        self._step_lock = asyncio.Lock()
         self._last_order_version = 0
         self._next_coi = int(time.time() * 1000) % 1_000_000_000
 
@@ -175,16 +174,7 @@ class Quoter:
                 extras.append(srv)
         return extras
 
-    async def drain(self) -> None:
-        """Wait for any in-progress step() submission to finish before shutdown cancel-all."""
-        async with self._step_lock:
-            pass
-
     async def step(self) -> None:
-        async with self._step_lock:
-            await self._step_unlocked()
-
-    async def _step_unlocked(self) -> None:
         if not self.state.ready:
             return
         self._reconcile_pending()
@@ -333,14 +323,3 @@ class Quoter:
         except Exception as exc:
             log.warning("Cancel extra order %s failed: %s", srv.order_index, exc)
             self._pending.pop(key, None)
-
-    async def cancel_all_immediate(self) -> None:
-        log.info("Sending immediate cancel-all for market %s", self.meta.market_index)
-        resp = await self.pool.send(
-            self.pool.signer.sign_cancel_all_orders,
-            time_in_force=lighter.SignerClient.CANCEL_ALL_TIF_IMMEDIATE,
-            timestamp_ms=0,
-            cancel_all_market_index=self.meta.market_index,
-        )
-        if resp.code != 200:
-            log.warning("Cancel-all rejected: %s %s", resp.code, resp.message)
