@@ -15,10 +15,12 @@ import time
 
 from examples.strategies.common import (
     ORDER_EXPIRY_MS,
+    STRATEGY_TWAP,
     cap_at_index,
     get_lighter_integrator_fees,
     load_market,
     new_state,
+    next_client_order_index,
     round_price,
     setup,
     stream,
@@ -82,7 +84,7 @@ async def main():
 
                 _, _, err = await client.create_order(
                     market_index=MARKET_ID,
-                    client_order_index=int(time.time() * 1000),
+                    client_order_index=next_client_order_index(STRATEGY_TWAP),
                     base_amount=to_units(size, size_decimals),
                     price=to_units(price, price_decimals),
                     is_ask=IS_ASK,

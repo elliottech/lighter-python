@@ -13,9 +13,11 @@ from typing import Dict
 from examples.strategies.common import (
     ORDER_EXPIRY_MS,
     RESTING_STATUSES,
+    STRATEGY_ICEBERG,
     get_lighter_integrator_fees,
     load_market,
     new_state,
+    next_client_order_index,
     setup,
     stream,
     to_units,
@@ -43,7 +45,6 @@ async def main():
     state = new_state()
     filled = 0.0  # filled by chunks that are already done
     resting: Dict[int, float] = {}  # client_order_index -> chunk size
-    coi = int(time.time() * 1000)
 
     async with ws_connect as ws:
         reader = asyncio.create_task(stream(ws, client, MARKET_ID, is_spot, state))
@@ -61,7 +62,7 @@ async def main():
 
                 while len(resting) < MAX_RESTING_ORDERS and left >= min_base_amount:
                     size = min(CHUNK_SIZE, left)
-                    coi += 1
+                    coi = next_client_order_index(STRATEGY_ICEBERG)
                     _, _, err = await client.create_order(
                         market_index=MARKET_ID,
                         client_order_index=coi,

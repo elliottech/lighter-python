@@ -13,10 +13,12 @@ from typing import Any, Dict, Optional
 from examples.strategies.common import (
     ORDER_EXPIRY_MS,
     RESTING_STATUSES,
+    STRATEGY_CHASE,
     cap_at_index,
     get_lighter_integrator_fees,
     load_market,
     new_state,
+    next_client_order_index,
     round_price,
     setup,
     stream,
@@ -67,7 +69,7 @@ async def main():
                     size = round(TOTAL_SIZE - filled, size_decimals)
                     if size < min_base_amount:
                         break
-                    coi = int(time.time() * 1000)
+                    coi = next_client_order_index(STRATEGY_CHASE)
                     _, _, err = await client.create_order(
                         market_index=MARKET_ID,
                         client_order_index=coi,

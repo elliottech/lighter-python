@@ -1,5 +1,8 @@
 import json
 import math
+import struct
+import time
+import zlib
 from typing import Any, Dict, Tuple
 
 import lighter
@@ -8,6 +11,21 @@ from examples.utils import default_example_setup, ws_ping, ws_subscribe
 LIGHTER_INTEGRATOR_FEE_TICKS = 100  # 1 bp (0.01%)
 ORDER_EXPIRY_MS = 60 * 60 * 1000
 RESTING_STATUSES = {"in-progress", "pending", "open"}
+
+STRATEGY_TWAP = 1
+STRATEGY_CHASE = 2
+STRATEGY_ICEBERG = 3
+
+_last_coi_ms = 0
+
+
+def next_client_order_index(kind: int) -> int:
+    global _last_coi_ms
+    _last_coi_ms = max(int(time.time() * 1000), _last_coi_ms + 1)
+    ts = _last_coi_ms & ((1 << 36) - 1)
+    header = ((kind & 0x7) << 1) | 1
+    checksum = zlib.crc32(struct.pack("<BQ", header, ts)) & 0xFF
+    return (header << 44) | (checksum << 36) | ts
 
 
 def setup() -> Tuple[lighter.SignerClient, lighter.ApiClient, Any]:
