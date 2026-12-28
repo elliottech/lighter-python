@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 from typing import Dict
 
-from dotenv import dotenv_values
 import lighter
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -31,7 +30,19 @@ class MarketMeta:
 
 
 def load_env(env_path: Path = BASE_DIR / ".env") -> Dict[str, str]:
-    return {k: v.strip() for k, v in dotenv_values(env_path).items() if v is not None}
+    values: Dict[str, str] = {}
+    if not env_path.exists():
+        return values
+    for line in env_path.read_text().splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or "=" not in stripped:
+            continue
+        key, val = stripped.split("=", 1)
+        val = val.strip()
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+            val = val[1:-1]
+        values[key.strip()] = val
+    return values
 
 
 def load_config(
