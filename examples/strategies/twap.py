@@ -54,6 +54,7 @@ MAX_INDEX_DISTANCE_PCT: Optional[float] = None  # extra cap on the distance past
 MIN_PRICE: Optional[float] = None  # never sell below
 MAX_PRICE: Optional[float] = None  # never buy above
 REDUCE_ONLY = False
+ETH_PRIVATE_KEY = ""  # needed once for Standard accounts if Lighter integrator is not approved yet (or set ETH_PRIVATE_KEY env)
 
 # share of TOTAL_SIZE that may rest unfilled before the rest is sent as market orders
 SCHEDULE_TOLERANCE = {"passive": 0.1, "neutral": 0.05, "aggressive": 0.01}[EXECUTION_STYLE]
@@ -239,7 +240,7 @@ async def final_boundary(s, is_stale: bool) -> None:
 
 
 async def main():
-    s = await start(MARKET_ID, IS_ASK, STRATEGY_TWAP, REDUCE_ONLY)
+    s = await start(MARKET_ID, IS_ASK, STRATEGY_TWAP, REDUCE_ONLY, ETH_PRIVATE_KEY)
     s.failed_base = 0.0
     s.consumed = 0
     await asyncio.sleep(2)  # let the first prices arrive

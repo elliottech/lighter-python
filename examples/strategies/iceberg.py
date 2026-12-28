@@ -43,6 +43,7 @@ MAX_RESTING_ORDERS = 2
 POST_ONLY = True
 REPRICE_INTERVAL_S = 5.0
 REDUCE_ONLY = False
+ETH_PRIVATE_KEY = ""  # needed once for Standard accounts if Lighter integrator is not approved yet (or set ETH_PRIVATE_KEY env)
 
 
 def target_price(s) -> Optional[float]:
@@ -113,7 +114,7 @@ async def place_next_chunk(s, price: float) -> None:
 
 
 async def main():
-    s = await start(MARKET_ID, IS_ASK, STRATEGY_ICEBERG, REDUCE_ONLY)
+    s = await start(MARKET_ID, IS_ASK, STRATEGY_ICEBERG, REDUCE_ONLY, ETH_PRIVATE_KEY)
     try:
         while True:
             await reprice_outdated_orders(s)

@@ -3,6 +3,7 @@
 import asyncio
 import json
 import math
+import os
 import re
 import struct
 import time
@@ -48,7 +49,55 @@ def auth_token(s: SimpleNamespace, deadline_s: int = 10 * 60) -> str:
     return auth
 
 
-async def start(market_id: int, is_ask: bool, kind: int, reduce_only: bool = False) -> SimpleNamespace:
+async def ensure_integrator_approved(s: SimpleNamespace, cfg: Any, eth_private_key: str = "") -> None:
+    account_api = lighter.AccountApi(s.api_client)
+    now_ms = int(time.time() * 1000)
+
+    async def is_approved() -> bool:
+        resp = await account_api.account(by="index", value=str(s.client.account_index))
+        acc = resp.accounts[0] if resp.accounts else None
+        for a in (acc.approved_integrators if acc else None) or []:
+            max_t = a.max_spot_taker_fee if s.is_spot else a.max_perps_taker_fee
+            max_m = a.max_spot_maker_fee if s.is_spot else a.max_perps_maker_fee
+            if (
+                a.account_index == cfg.fee_collector_account_index
+                and a.approval_expiry > now_ms + 24 * 3600 * 1000
+                and max_t >= s.fees["integrator_taker_fee"]
+                and max_m >= s.fees["integrator_maker_fee"]
+            ):
+                return True
+        return False
+
+    if await is_approved():
+        return
+    key = eth_private_key or os.environ.get("ETH_PRIVATE_KEY", "")
+    if not key:
+        raise RuntimeError(
+            "Lighter integrator is not approved for this account. "
+            "Set ETH_PRIVATE_KEY (in the script or env) or run examples/integrator/approve.py once."
+        )
+    _, _, err = await s.client.approve_integrator(
+        eth_private_key=key,
+        integrator_account_index=cfg.fee_collector_account_index,
+        max_perps_taker_fee=cfg.max_integrator_perps_taker_fee,
+        max_perps_maker_fee=cfg.max_integrator_perps_maker_fee,
+        max_spot_taker_fee=cfg.max_integrator_spot_taker_fee,
+        max_spot_maker_fee=cfg.max_integrator_spot_maker_fee,
+        approval_expiry=now_ms + 365 * 24 * 3600 * 1000,
+    )
+    if err is not None:
+        raise RuntimeError(f"approve_integrator failed: {err}")
+    for _ in range(20):
+        await asyncio.sleep(0.5)
+        if await is_approved():
+            print(f"approved Lighter integrator ({cfg.fee_collector_account_index})")
+            return
+    raise RuntimeError("approve_integrator sent but not confirmed within 10s")
+
+
+async def start(
+    market_id: int, is_ask: bool, kind: int, reduce_only: bool = False, eth_private_key: str = ""
+) -> SimpleNamespace:
     result = default_example_setup()
     if result is None:
         raise RuntimeError("Missing API key config, run examples/system_setup.py first")
@@ -83,6 +132,7 @@ async def start(market_id: int, is_ask: bool, kind: int, reduce_only: bool = Fal
             "integrator_taker_fee": min(LIGHTER_INTEGRATOR_FEE_TICKS, max_taker),
             "integrator_maker_fee": min(LIGHTER_INTEGRATOR_FEE_TICKS, max_maker),
         }
+        await ensure_integrator_approved(s, cfg, eth_private_key)
 
     s.reader = asyncio.create_task(stream(s, ws_connect))
     return s
@@ -202,7 +252,7 @@ async def stream(s: SimpleNamespace, ws_connect: Any) -> None:
                     s.bid = max(book["bids"]) if book["bids"] else None
                     s.ask = min(book["asks"]) if book["asks"] else None
                 elif "market_stats" in t:
-                    st = msg.get("market_stats") or {}
+                    st = msg.get("market_stats") or msg.get("spot_market_stats") or {}
                     st = st if "market_id" in st else st.get(str(s.market_id), {})
                     if st.get("index_price"):
                         s.index = float(st["index_price"])
