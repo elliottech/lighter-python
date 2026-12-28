@@ -179,6 +179,7 @@ def credit(s: SimpleNamespace, order: Dict[str, Any]) -> None:
     s.filled_quote += order["filled_quote"] - (prev["filled_quote"] if prev else 0)
     if is_resting(order):
         s.working[coi] = order
+        s.ws_orders[coi] = order
     else:
         s.working.pop(coi, None)
         s.ws_orders.pop(coi, None)
@@ -324,6 +325,7 @@ async def modify_order(s: SimpleNamespace, order: Dict[str, Any], size: float, p
         raise StrategyAbort(s.abort_reason)
     coi = order["coi"]
     s.in_flight.add(coi)
+    credited = False
     try:
         _, _, err = await s.client.modify_order(
             market_index=s.market_id, order_index=order["order_index"],
@@ -336,13 +338,14 @@ async def modify_order(s: SimpleNamespace, order: Dict[str, Any], size: float, p
         latest = await watch_order(s, coi, applied)
         if latest is not None:
             credit(s, latest)
+            credited = True
         return latest
     except lighter.exceptions.ApiException as e:
         check_rejection(str(e).strip().split("\n")[-1])
         return None
     finally:
         s.in_flight.discard(coi)
-        if coi in s.working and coi in s.ws_orders:
+        if not credited and coi in s.working and coi in s.ws_orders:
             credit(s, s.ws_orders[coi])
 
 
