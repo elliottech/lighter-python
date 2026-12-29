@@ -96,7 +96,7 @@ class OptionsRiskParams(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _obj = cls.model_construct(**{
             "call_max_spot_req_im": obj.get("call_max_spot_req_im"),
             "call_min_spot_req_im": obj.get("call_min_spot_req_im"),
             "call_spot_req_mm": obj.get("call_spot_req_mm"),

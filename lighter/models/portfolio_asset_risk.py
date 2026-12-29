@@ -96,7 +96,7 @@ class PortfolioAssetRisk(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _obj = cls.model_construct(**{
             "system_asset_index": obj.get("system_asset_index"),
             "symbol": obj.get("symbol"),
             "worst_loss": obj.get("worst_loss"),

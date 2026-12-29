@@ -98,7 +98,7 @@ class RespGetOptionsExpiries(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _obj = cls.model_construct(**{
             "code": obj.get("code"),
             "message": obj.get("message"),
             "expiries": [OptionsExpiryDetail.from_dict(_item) for _item in obj["expiries"]] if obj.get("expiries") is not None else None,

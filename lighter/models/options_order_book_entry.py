@@ -183,7 +183,7 @@ class OptionsOrderBookEntry(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _obj = cls.model_construct(**{
             "symbol": obj.get("symbol"),
             "market_id": obj.get("market_id"),
             "marketSlotId": obj.get("marketSlotId"),

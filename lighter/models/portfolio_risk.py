@@ -100,7 +100,7 @@ class PortfolioRisk(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _obj = cls.model_construct(**{
             "total_account_value": obj.get("total_account_value"),
             "initial_margin_req": obj.get("initial_margin_req"),
             "maintenance_margin_req": obj.get("maintenance_margin_req"),

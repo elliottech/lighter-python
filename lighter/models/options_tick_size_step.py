@@ -88,7 +88,7 @@ class OptionsTickSizeStep(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _obj = cls.model_construct(**{
             "above_price": obj.get("above_price"),
             "tick_size": obj.get("tick_size")
         })

@@ -163,7 +163,7 @@ class Order(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _obj = cls.model_construct(**{
             "order_index": obj.get("order_index"),
             "client_order_index": obj.get("client_order_index"),
             "order_id": obj.get("order_id"),

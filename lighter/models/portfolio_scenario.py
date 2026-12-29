@@ -113,7 +113,7 @@ class PortfolioScenario(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _obj = cls.model_construct(**{
             "index": obj.get("index"),
             "kind": obj.get("kind"),
             "spot_move": obj.get("spot_move"),

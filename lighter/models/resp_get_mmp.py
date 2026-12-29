@@ -97,7 +97,7 @@ class RespGetMMP(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _obj = cls.model_construct(**{
             "code": obj.get("code"),
             "message": obj.get("message"),
             "mmp": [AccountMMP.from_dict(_item) for _item in obj["mmp"]] if obj.get("mmp") is not None else None

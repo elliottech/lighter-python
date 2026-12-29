@@ -211,7 +211,7 @@ class OptionsMarketStats(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _obj = cls.model_construct(**{
             "market_id": obj.get("market_id"),
             "symbol": obj.get("symbol"),
             "underlying_symbol": obj.get("underlying_symbol"),

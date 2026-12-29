@@ -99,7 +99,7 @@ class OptionsMargin(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _obj = cls.model_construct(**{
             "margin_mode": obj.get("margin_mode"),
             "options_value": obj.get("options_value"),
             "engine_value": obj.get("engine_value"),

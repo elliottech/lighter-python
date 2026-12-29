@@ -140,7 +140,7 @@ class OptionsExpiryDetail(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _obj = cls.model_construct(**{
             "underlying_symbol": obj.get("underlying_symbol"),
             "system_asset_index": obj.get("system_asset_index"),
             "expiry_ts": obj.get("expiry_ts"),
