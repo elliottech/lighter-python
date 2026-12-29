@@ -59,8 +59,8 @@ class DetailedAccount(BaseModel):
     assets: List[AccountAsset]
     total_asset_value: StrictStr = Field(description=" options legs at the oracle mark")
     cross_asset_value: StrictStr = Field(description=" liquidation input: options legs at the risk engine's value (mark floored at intrinsic on the forward); for portfolio margin accounts the portfolio liquidation value (options at the mark, margin assets at their liquidation threshold)")
-    pool_info: PublicPoolInfo
-    shares: List[PublicPoolShare]
+    pool_info: Optional[PublicPoolInfo] = None
+    shares: Optional[List[PublicPoolShare]] = None
     created_at: StrictInt
     transaction_time: StrictInt
     pending_unlocks: Optional[List[PendingUnlock]] = None
@@ -78,8 +78,9 @@ class DetailedAccount(BaseModel):
     options_positions: Optional[List[AccountOptionsPosition]] = None
     portfolio_risk: Optional[PortfolioRisk] = None
     portfolio_risk_unavailable: Optional[StrictBool] = Field(default=None, description=" portfolio margin accounts only: true when the server could not compute the portfolio risk; then available_balance is 0, margin_warning is none, and the margin fields (cross_initial_margin_requirement, cross_maintenance_margin_requirement, cross_asset_value, maintenance_margin_ratio, options_margin engine_value, initial_margin and maintenance_margin) are empty, never standard margin values; portfolio_risk is left out")
+    available_order_balance: Optional[StrictStr] = Field(default=None, description=" the cross free margin for new options orders and for orders in other markets, as the engine checks it")
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["code", "message", "account_type", "account_trading_mode", "index", "l1_address", "cancel_all_time", "total_order_count", "total_isolated_order_count", "pending_order_count", "available_balance", "status", "collateral", "account_index", "name", "description", "can_invite", "referral_points_percentage", "positions", "assets", "total_asset_value", "cross_asset_value", "pool_info", "shares", "created_at", "transaction_time", "pending_unlocks", "approved_integrators", "can_rfq", "cross_initial_margin_requirement", "cross_maintenance_margin_requirement", "can_rfq_market_ids", "metadata", "agent_enabled", "bo_positions", "maintenance_margin_ratio", "margin_warning", "options_margin", "options_positions", "portfolio_risk", "portfolio_risk_unavailable"]
+    __properties: ClassVar[List[str]] = ["code", "message", "account_type", "account_trading_mode", "index", "l1_address", "cancel_all_time", "total_order_count", "total_isolated_order_count", "pending_order_count", "available_balance", "status", "collateral", "account_index", "name", "description", "can_invite", "referral_points_percentage", "positions", "assets", "total_asset_value", "cross_asset_value", "pool_info", "shares", "created_at", "transaction_time", "pending_unlocks", "approved_integrators", "can_rfq", "cross_initial_margin_requirement", "cross_maintenance_margin_requirement", "can_rfq_market_ids", "metadata", "agent_enabled", "bo_positions", "maintenance_margin_ratio", "margin_warning", "options_margin", "options_positions", "portfolio_risk", "portfolio_risk_unavailable", "available_order_balance"]
 
     @field_validator('account_trading_mode')
     def account_trading_mode_validate_enum(cls, value):
@@ -265,7 +266,8 @@ class DetailedAccount(BaseModel):
             "options_margin": OptionsMargin.from_dict(obj["options_margin"]) if obj.get("options_margin") is not None else None,
             "options_positions": [AccountOptionsPosition.from_dict(_item) for _item in obj["options_positions"]] if obj.get("options_positions") is not None else None,
             "portfolio_risk": PortfolioRisk.from_dict(obj["portfolio_risk"]) if obj.get("portfolio_risk") is not None else None,
-            "portfolio_risk_unavailable": obj.get("portfolio_risk_unavailable")
+            "portfolio_risk_unavailable": obj.get("portfolio_risk_unavailable"),
+            "available_order_balance": obj.get("available_order_balance")
         })
         # store additional fields in additional_properties
         for _key in obj.keys():
