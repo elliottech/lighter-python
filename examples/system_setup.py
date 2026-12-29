@@ -3,7 +3,7 @@ import time
 import eth_account
 import lighter
 from utils import save_api_key_config
-from lighter import get_endpoint_profile, construct_endpoint_profile, MAINNET, ROBINHOOD, TESTNET, ROBINHOOD_TESTNET
+from lighter import get_endpoint_profile, construct_endpoint_profile, MAINNET, ROBINHOOD, TESTNET, DEVNET, ROBINHOOD_TESTNET
 
 # this is a dummy private key registered on Testnet.
 # It serves as a good example
