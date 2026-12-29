@@ -37,6 +37,13 @@ TESTNET = EndpointProfile(
     chain_id=300,
 )
 
+DEVNET = EndpointProfile(
+    name="devnet",
+    api_url="https://api.devnet.lighter.xyz",
+    ws_url="wss://api.devnet.lighter.xyz/stream",
+    chain_id=300,
+)
+
 ROBINHOOD = EndpointProfile(
     name="robinhood",
     api_url="https://api.rh.lighter.xyz",
@@ -58,6 +65,7 @@ ENDPOINT_PROFILES = {
     MAINNET.name: MAINNET,
     ROBINHOOD.name: ROBINHOOD,
     TESTNET.name: TESTNET,
+    DEVNET.name: DEVNET,
     ROBINHOOD_TESTNET.name: ROBINHOOD_TESTNET,
 }
 
