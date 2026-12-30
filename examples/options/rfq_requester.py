@@ -5,6 +5,10 @@ from examples.utils import default_example_setup
 
 SYMBOL = "ETH"
 SIZE = 0.1
+PERP_SIZE = 0.01        # Optional perp delta-hedge leg (set INCLUDE_PERP_LEG = False to omit)
+INCLUDE_PERP_LEG = True
+SPOT_SIZE = 0.01        # Optional spot leg (not enabled on all environments yet)
+INCLUDE_SPOT_LEG = False
 RFQ_TTL_MS = 2 * 60 * 1000  # 2 minutes (max lifetime is 5 minutes; pass 0 for default max)
 # Set to a maker's account_index for a directed RFQ, or None for an open RFQ (visible to whitelisted makers).
 # Directed RFQs require L1 signing via ETH_PRIVATE_KEY (leave None for open RFQs).
@@ -18,9 +22,10 @@ WAIT_FOR_QUOTE_SEC = 10  # Poll for maker quotes up to this many seconds before 
 async def main():
     client, api_client, _ = default_example_setup()
     options_api = lighter.OptionsApi(api_client)
+    order_api = lighter.OrderApi(api_client)
 
     try:
-        # 1. Discover the underlying and two active option legs (e.g. a call + put combo)
+        # 1. Discover the underlying, two active option legs, and optional perp/spot legs
         u = (await options_api.options_underlyings(symbol=SYMBOL)).underlyings[0]
         expiries = await options_api.options_expiries(symbol=SYMBOL, status="active")
         active_books = [
@@ -37,9 +42,36 @@ async def main():
             {"market_index": leg1.market_id, "size": int(SIZE * 10**leg1.size_decimals), "is_ask": False},
             {"market_index": leg2.market_id, "size": int(SIZE * 10**leg2.size_decimals), "is_ask": False},
         ]
+
+        perp_leg = None
+        spot_leg = None
+        if INCLUDE_PERP_LEG or INCLUDE_SPOT_LEG:
+            obs = (await order_api.order_books()).order_books
+            if INCLUDE_PERP_LEG and u.perp_market_id is not None:
+                perp_ob = next((ob for ob in obs if ob.market_id == u.perp_market_id), None)
+                if perp_ob is not None:
+                    perp_leg = {
+                        "market_index": perp_ob.market_id,
+                        "size": int(PERP_SIZE * 10**perp_ob.supported_size_decimals),
+                        "is_ask": True,
+                    }
+            if INCLUDE_SPOT_LEG:
+                spot_symbol = f"{u.symbol}/{u.settlement_asset}"
+                spot_ob = next(
+                    (ob for ob in obs if ob.market_type == "spot" and ob.symbol == spot_symbol),
+                    None,
+                )
+                if spot_ob is not None:
+                    spot_leg = {
+                        "market_index": spot_ob.market_id,
+                        "size": int(SPOT_SIZE * 10**spot_ob.supported_size_decimals),
+                        "is_ask": False,
+                    }
+
         print(
             f"Underlying {u.symbol} (system_asset_index={u.system_asset_index}): "
-            f"legs=[{leg1.symbol} ({leg1.market_id}), {leg2.symbol} ({leg2.market_id})]"
+            f"option_legs=[{leg1.symbol} ({leg1.market_id}), {leg2.symbol} ({leg2.market_id})], "
+            f"perp_leg={perp_leg}, spot_leg={spot_leg}"
         )
 
         # 2. Create (or replace) our active RFQ
@@ -47,6 +79,8 @@ async def main():
         tx, resp, err = await client.set_rfq(
             system_asset_index=u.system_asset_index,
             option_legs=option_legs,
+            perp_leg=perp_leg,
+            spot_leg=spot_leg,
             recipient_account_index=RECIPIENT_ACCOUNT_INDEX,
             rfq_expired_at=rfq_expired_at,
             eth_private_key=ETH_PRIVATE_KEY,
