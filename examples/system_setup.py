@@ -1,12 +1,9 @@
 import asyncio
-import logging
 import time
 import eth_account
 import lighter
 from utils import save_api_key_config
 from lighter import get_endpoint_profile, construct_endpoint_profile, MAINNET, ROBINHOOD, TESTNET, ROBINHOOD_TESTNET
-
-logging.basicConfig(level=logging.DEBUG)
 
 # this is a dummy private key registered on Testnet.
 # It serves as a good example

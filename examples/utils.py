@@ -1,5 +1,4 @@
 from typing import Tuple, Optional
-import logging
 import json
 from pathlib import Path
 import websockets
@@ -48,8 +47,6 @@ def get_api_key_config(config_file=DEFAULT_API_KEY_CONFIG):
 
 
 def default_example_setup(config_file=DEFAULT_API_KEY_CONFIG,nonce_management_type=lighter.nonce_manager.NonceManagerType.OPTIMISTIC,endpoint_profile=None,) -> Optional[Tuple[lighter.SignerClient, lighter.ApiClient, websockets.connect]]:
-    logging.basicConfig(level=logging.DEBUG)
-
     config_endpoint, account_index, private_keys = get_api_key_config(config_file)
 
     profile = endpoint_profile or config_endpoint
