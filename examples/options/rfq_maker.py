@@ -53,12 +53,15 @@ async def main():
             if b.stats.mark_price
         }
         package_usdc = 0.0
+        gross_notional_usdc = 0.0
         for leg in target.legs:
             leg_mark = mark_by_market.get(leg.market_id, 0.0)
+            leg_value = float(leg.size) * leg_mark
             sign = -1.0 if leg.is_ask else 1.0
-            package_usdc += sign * float(leg.size) * leg_mark
+            package_usdc += sign * leg_value
+            gross_notional_usdc += abs(leg_value)
 
-        half_spread = max(1.0, abs(package_usdc) * SPREAD_BPS / 10_000)
+        half_spread = max(0.01, gross_notional_usdc * SPREAD_BPS / 10_000)
         bid_amount = int(round((package_usdc - half_spread) * USDC_SCALE))
         ask_amount = int(round((package_usdc + half_spread) * USDC_SCALE))
         quote_expired_at = min(target.expired_at, int(time.time() * 1000) + QUOTE_TTL_MS)
