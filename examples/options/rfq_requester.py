@@ -12,6 +12,7 @@ RECIPIENT_ACCOUNT_INDEX = None
 ETH_PRIVATE_KEY = None
 # Set to True to execute against the best live ask if a maker quotes the RFQ
 EXECUTE_IF_QUOTED = True
+WAIT_FOR_QUOTE_SEC = 10  # Poll for maker quotes up to this many seconds before canceling
 
 
 async def main():
@@ -54,18 +55,21 @@ async def main():
         if err is not None:
             raise Exception(err)
 
-        await asyncio.sleep(1.5)
-
-        # 3. Read back our active RFQ (and any live quotes from makers)
+        # 3. Poll for our active RFQ and any live quotes from makers (in production, use WS `account_options_rfq`)
         auth_token, auth_err = client.create_auth_token_with_expiry()
         if auth_err is not None:
             raise Exception(auth_err)
 
-        active = await options_api.options_rfq(
-            account_index=client.account_index,
-            authorization=auth_token,
-        )
-        rfq = active.rfq
+        rfq = None
+        for _ in range(WAIT_FOR_QUOTE_SEC):
+            await asyncio.sleep(1.0)
+            active = await options_api.options_rfq(
+                account_index=client.account_index,
+                authorization=auth_token,
+            )
+            rfq = active.rfq
+            if rfq is not None and (not EXECUTE_IF_QUOTED or rfq.asks):
+                break
         print(f"Active RFQ: {rfq}")
 
         if rfq is not None and EXECUTE_IF_QUOTED and rfq.asks:
