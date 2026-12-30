@@ -5,8 +5,8 @@ Standard accounts must approve Lighter as an integrator once before running this
 script (see examples/integrator/approve.py or approve in the Lighter web app).
 
 Keeps one post-only limit order at the best bid (buy) or best ask (sell) and
-moves it with modify_order every REPRICE_INTERVAL_S as the book moves, until
-TOTAL_SIZE is filled. Only RESTING_CHUNK_SIZE rests at a time. A remainder too
+moves it with modify_order every reprice_interval_s as the book moves, until
+total_size is filled. Only resting_chunk_size rests at a time. A remainder too
 small to rest is taken out with a market order. The resting order is canceled
 when the script stops.
 """
@@ -14,6 +14,7 @@ when the script stops.
 import asyncio
 from typing import Any, Dict, Optional
 
+import lighter
 from examples.strategies.common import (
     PER_SLICE_SLIPPAGE_PCT,
     STRATEGY_CHASE,
@@ -44,61 +45,84 @@ REDUCE_ONLY = False
 TRIGGER: Optional[Dict[str, Any]] = None
 
 
-def bounded_price(s, reference: Optional[float], percent: float, is_short: bool) -> Optional[float]:
-    """The reference price moved by percent, never further past the index than allowed."""
-    if reference is None or not s.index:
-        return None
-    price = cap_at_bound(s, worst_price(percent, is_short, reference), index_bound(s, PER_SLICE_SLIPPAGE_PCT))
-    if MAX_INDEX_DISTANCE_PCT is not None:
-        price = cap_at_bound(s, price, index_bound(s, MAX_INDEX_DISTANCE_PCT))
-    return round_price(s, price)
+async def run(
+    market_id: int,
+    is_ask: bool,
+    total_size: float,
+    resting_chunk_size: float,
+    max_distance_pct: float = 0.0,
+    max_index_distance_pct: Optional[float] = None,
+    reprice_interval_s: float = 5.0,
+    reduce_only: bool = False,
+    trigger: Optional[Dict[str, Any]] = None,
+    client: Optional[lighter.SignerClient] = None,
+    api_client: Optional[lighter.ApiClient] = None,
+    ws_url: Optional[str] = None,
+    integrator: Optional[Dict[str, int]] = None,
+) -> Dict[str, float]:
+    s = await start(
+        market_id, is_ask, STRATEGY_CHASE, reduce_only,
+        trigger=trigger, client=client, api_client=api_client, ws_url=ws_url, integrator=integrator,
+    )
 
+    def bounded_price(reference: Optional[float], percent: float, is_short: bool) -> Optional[float]:
+        if reference is None or not s.index:
+            return None
+        price = cap_at_bound(s, worst_price(percent, is_short, reference), index_bound(s, PER_SLICE_SLIPPAGE_PCT))
+        if max_index_distance_pct is not None:
+            price = cap_at_bound(s, price, index_bound(s, max_index_distance_pct))
+        return round_price(s, price)
 
-def chase_price(s) -> Optional[float]:
-    return bounded_price(s, s.ask if IS_ASK else s.bid, MAX_DISTANCE_PCT, not IS_ASK)
+    def chase_price() -> Optional[float]:
+        return bounded_price(s.ask if is_ask else s.bid, max_distance_pct, not is_ask)
 
-
-async def submit_remaining(s) -> bool:
-    """Places the next resting chunk. Returns True when the strategy is done."""
-    price = chase_price(s)
-    if price is None:
+    async def submit_remaining() -> bool:
+        price = chase_price()
+        if price is None:
+            return False
+        remaining = round_size(s, total_size - s.filled_base)
+        if remaining < min_slice_size(s, price):
+            bound = bounded_price(s.bid if is_ask else s.ask, PER_SLICE_SLIPPAGE_PCT, is_ask)
+            if bound is not None:
+                await submit_order(s, remaining, bound, market=True)
+            return True
+        size = min(max(round_size(s, resting_chunk_size), min_slice_size(s, price)), remaining)
+        await submit_order(s, size, price, post_only=True)
         return False
 
-    remaining = round_size(s, TOTAL_SIZE - s.filled_base)
-    if remaining < min_slice_size(s, price):
-        # too small to rest: take it with a market order
-        bound = bounded_price(s, s.bid if IS_ASK else s.ask, PER_SLICE_SLIPPAGE_PCT, IS_ASK)
-        if bound is not None:
-            await submit_order(s, remaining, bound, market=True)
-        return True
-
-    size = min(max(round_size(s, RESTING_CHUNK_SIZE), min_slice_size(s, price)), remaining)
-    await submit_order(s, size, price, post_only=True)
-    return False
-
-
-async def main():
-    s = await start(MARKET_ID, IS_ASK, STRATEGY_CHASE, REDUCE_ONLY, trigger=TRIGGER)
     try:
-        while s.filled_base < TOTAL_SIZE:
+        while s.filled_base < total_size:
             order = next(iter(s.working.values()), None)
             if order is None:
-                if await submit_remaining(s):
+                if await submit_remaining():
                     break
             else:
-                price = chase_price(s)
+                price = chase_price()
                 if price is not None and price != order["price"]:
                     latest = await modify_order(s, order, order["size"], price)
-                    if latest and not is_resting(latest) and s.filled_base < TOTAL_SIZE:
-                        if await submit_remaining(s):
+                    if latest and not is_resting(latest) and s.filled_base < total_size:
+                        if await submit_remaining():
                             break
-            await sleep(s, REPRICE_INTERVAL_S)
+            await sleep(s, reprice_interval_s)
     except StrategyAbort as e:
         print(f"stopped: {e}")
     finally:
         await stop(s)
-        print(f"filled {s.filled_base}/{TOTAL_SIZE} for {s.filled_quote:.2f} quote")
+        print(f"filled {s.filled_base}/{total_size} for {s.filled_quote:.2f} quote")
+    return {"filled_base": s.filled_base, "filled_quote": s.filled_quote}
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(
+        run(
+            market_id=MARKET_ID,
+            is_ask=IS_ASK,
+            total_size=TOTAL_SIZE,
+            resting_chunk_size=RESTING_CHUNK_SIZE,
+            max_distance_pct=MAX_DISTANCE_PCT,
+            max_index_distance_pct=MAX_INDEX_DISTANCE_PCT,
+            reprice_interval_s=REPRICE_INTERVAL_S,
+            reduce_only=REDUCE_ONLY,
+            trigger=TRIGGER,
+        )
+    )

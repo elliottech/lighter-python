@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from typing import Any, Callable, Dict, Optional
 
 import lighter
+import websockets
 from examples.utils import default_example_setup, ws_ping, ws_subscribe
 
 LIGHTER_INTEGRATOR_FEE_TICKS = 100  # 1 bp (0.01%)
@@ -68,8 +69,8 @@ def auth_token(s: SimpleNamespace, deadline_s: int = 10 * 60) -> str:
 
 
 async def integrator_fees(s: SimpleNamespace) -> Dict[str, int]:
-    """Lighter as integrator: 1 bp for Standard accounts, 0 for Plus/Premium and pools. Refreshed every 5 min."""
-    if s.is_pool:
+    """Custom partner integrator if provided; otherwise Lighter (1 bp Standard, 0 Plus/Premium & pools, refreshed every 5 min)."""
+    if s.custom_integrator or s.is_pool:
         return s.fees
     if s.fees is not None and time.time() - s.fees_at < TIER_REFRESH_S:
         return s.fees
@@ -98,19 +99,20 @@ async def integrator_fees(s: SimpleNamespace) -> Dict[str, int]:
 
 
 async def ensure_integrator_approved(s: SimpleNamespace, acc: Any) -> None:
+    collector = s.fees["integrator_account_index"]
     now_ms = int(time.time() * 1000)
     for a in (acc.approved_integrators if acc else None) or []:
         max_t = a.max_spot_taker_fee if s.is_spot else a.max_perps_taker_fee
         max_m = a.max_spot_maker_fee if s.is_spot else a.max_perps_maker_fee
         if (
-            a.account_index == s.cfg.fee_collector_account_index
+            a.account_index == collector
             and a.approval_expiry > now_ms + 24 * 3600 * 1000
             and max_t >= s.fees["integrator_taker_fee"]
             and max_m >= s.fees["integrator_maker_fee"]
         ):
             return
     raise RuntimeError(
-        f"Lighter integrator ({s.cfg.fee_collector_account_index}) is not approved for this account. "
+        f"Integrator ({collector}) is not approved for this account. "
         "Run examples/integrator/approve.py (https://github.com/elliottech/lighter-python/blob/main/examples/integrator/approve.py) "
         "or approve in the Lighter web app once first."
     )
@@ -136,20 +138,31 @@ async def start(
     kind: int,
     reduce_only: bool = False,
     trigger: Optional[Dict[str, Any]] = None,
+    client: Optional[lighter.SignerClient] = None,
+    api_client: Optional[lighter.ApiClient] = None,
+    ws_url: Optional[str] = None,
+    integrator: Optional[Dict[str, int]] = None,
 ) -> SimpleNamespace:
-    result = default_example_setup(nonce_management_type=lighter.nonce_manager.NonceManagerType.NONE)
-    if result is None:
-        raise RuntimeError("Missing API key config, run examples/system_setup.py first")
-    client, api_client, ws_connect = result
+    owns_clients = client is None
+    if client is None:
+        result = default_example_setup(nonce_management_type=lighter.nonce_manager.NonceManagerType.NONE)
+        if result is None:
+            raise RuntimeError("Missing API key config, run examples/system_setup.py first")
+        client, api_client, ws_connect = result
+    else:
+        api_client = api_client or client.api_client
+        url = ws_url or client.url.replace("https", "wss").replace("http", "ws").rstrip("/") + "/stream"
+        ws_connect = websockets.connect(url)
 
     s = SimpleNamespace(
-        client=client, api_client=api_client, market_id=market_id, is_ask=is_ask, kind=kind,
+        client=client, api_client=api_client, owns_clients=owns_clients,
+        market_id=market_id, is_ask=is_ask, kind=kind,
         reduce_only=reduce_only, api_key_index=next(iter(client.api_key_dict)), last_nonce=0,
         bid=None, ask=None, index=None, mark=None, prices={}, ws=None, ws_ready=asyncio.Event(),
         pending_txs={}, tx_seq=0, working={}, sent=set(), in_flight=set(), ws_orders={},
         filled_base=0.0, filled_quote=0.0, abort_reason=None, wake=asyncio.Event(),
         quota_rejections=0, fees=None, fees_at=0.0, cfg=None, is_pool=False,
-        perps_ids=[], spot_ids=[],
+        custom_integrator=integrator is not None, perps_ids=[], spot_ids=[],
     )
 
     details = await lighter.OrderApi(api_client).order_book_details()
@@ -170,7 +183,15 @@ async def start(
 
     resp = await lighter.AccountApi(api_client).account(by="index", value=str(client.account_index))
     acc = resp.accounts[0] if resp.accounts else None
-    if acc and acc.account_type in POOL_ACCOUNT_TYPES:
+    if integrator is not None:
+        s.fees = {
+            "integrator_account_index": int(integrator.get("integrator_account_index", 0)),
+            "integrator_taker_fee": int(integrator.get("integrator_taker_fee", 0)),
+            "integrator_maker_fee": int(integrator.get("integrator_maker_fee", 0)),
+        }
+        if s.fees["integrator_account_index"] > 0:
+            await ensure_integrator_approved(s, acc)
+    elif acc and acc.account_type in POOL_ACCOUNT_TYPES:
         s.is_pool = True
         s.fees = {"integrator_account_index": 0, "integrator_taker_fee": 0, "integrator_maker_fee": 0}
     else:
@@ -189,8 +210,9 @@ async def stop(s: SimpleNamespace) -> None:
         await asyncio.gather(*[cancel_order(s, o) for o in list(s.working.values())])
     finally:
         s.reader.cancel()
-        await s.client.close()
-        await s.api_client.close()
+        if s.owns_clients:
+            await s.client.close()
+            await s.api_client.close()
 
 
 def round_size(s: SimpleNamespace, size: float) -> float:

@@ -4,14 +4,14 @@ Iceberg order.
 Standard accounts must approve Lighter as an integrator once before running this
 script (see examples/integrator/approve.py or approve in the Lighter web app).
 
-Works TOTAL_SIZE as small resting limit orders so only RESTING_CHUNK_SIZE is
-visible at a time, spread over at most MAX_RESTING_ORDERS orders. Every
-REPRICE_INTERVAL_S the resting orders whose price went stale are moved with
+Works total_size as small resting limit orders so only resting_chunk_size is
+visible at a time, spread over at most max_resting_orders orders. Every
+reprice_interval_s the resting orders whose price went stale are moved with
 modify_order, then the resting total is topped back up to one chunk.
 
-With POST_ONLY the chunks follow the best bid (buy) / best ask (sell), never
-past LIMIT_PRICE. Without it they rest at LIMIT_PRICE, or fill as taker when
-LIMIT_PRICE crosses the book. No chunk is priced further than 3% past the
+With post_only the chunks follow the best bid (buy) / best ask (sell), never
+past limit_price. Without it they rest at limit_price, or fill as taker when
+limit_price crosses the book. No chunk is priced further than 3% past the
 index price. A remainder too small to rest is taken out with a market order.
 Resting chunks are canceled when the script stops.
 """
@@ -19,6 +19,7 @@ Resting chunks are canceled when the script stops.
 import asyncio
 from typing import Any, Dict, Optional
 
+import lighter
 from examples.strategies.common import (
     PER_SLICE_SLIPPAGE_PCT,
     STRATEGY_ICEBERG,
@@ -50,90 +51,108 @@ REDUCE_ONLY = False
 TRIGGER: Optional[Dict[str, Any]] = None
 
 
-def target_price(s) -> Optional[float]:
-    best = s.ask if IS_ASK else s.bid
-    price = best if POST_ONLY else LIMIT_PRICE
-    if price is None or not s.index:
-        return None
-    price = max(LIMIT_PRICE, price) if IS_ASK else min(LIMIT_PRICE, price)
-    return round_price(s, cap_at_bound(s, price, index_bound(s, PER_SLICE_SLIPPAGE_PCT)))
-
-
-def target_resting_size(s, price: float) -> float:
-    """Size that tops the resting total back up to one chunk, capped by what is left to place."""
-    resting = resting_unfilled(s)
-    remaining = round_size(s, TOTAL_SIZE - s.filled_base - resting)
-    top_up = round_size(s, RESTING_CHUNK_SIZE - resting)
-    if remaining <= 0 or top_up <= 0:
-        return 0.0
-
-    size = min(top_up, remaining)
-    left_after = round_size(s, remaining - size)
-    # do not leave a remainder too small to place later
-    if 0 < left_after < round_size(s, min_slice_size(s, price) * 1.2):
-        return remaining
-    return size
-
-
-async def reprice_outdated_orders(s) -> None:
-    for order in list(s.working.values()):
-        price = target_price(s)
-        if price is None:
-            return
-        past_target = order["price"] > price if IS_ASK else order["price"] < price
-        past_index = cap_at_bound(s, order["price"], index_bound(s, PER_SLICE_SLIPPAGE_PCT)) != order["price"]
-        if past_target or past_index:
-            if await modify_order(s, order, order["size"], price) is None:
-                return
-
-
-async def submit_final_market_order(s, size: float) -> None:
-    reference = s.bid if IS_ASK else s.ask
-    # skipped while the book is past LIMIT_PRICE
-    if not reference or not s.index or cap_at_bound(s, reference, LIMIT_PRICE) != reference:
-        return
-    bound = cap_at_bound(
-        s,
-        worst_price(PER_SLICE_SLIPPAGE_PCT, IS_ASK, reference),
-        index_bound(s, PER_SLICE_SLIPPAGE_PCT),
+async def run(
+    market_id: int,
+    is_ask: bool,
+    total_size: float,
+    resting_chunk_size: float,
+    limit_price: float,
+    max_resting_orders: int = 2,
+    post_only: bool = True,
+    reprice_interval_s: float = 5.0,
+    reduce_only: bool = False,
+    trigger: Optional[Dict[str, Any]] = None,
+    client: Optional[lighter.SignerClient] = None,
+    api_client: Optional[lighter.ApiClient] = None,
+    ws_url: Optional[str] = None,
+    integrator: Optional[Dict[str, int]] = None,
+) -> Dict[str, float]:
+    s = await start(
+        market_id, is_ask, STRATEGY_ICEBERG, reduce_only,
+        trigger=trigger, client=client, api_client=api_client, ws_url=ws_url, integrator=integrator,
     )
-    await submit_order(s, size, round_price(s, cap_at_bound(s, bound, LIMIT_PRICE)), market=True)
 
+    def target_price() -> Optional[float]:
+        best = s.ask if is_ask else s.bid
+        price = best if post_only else limit_price
+        if price is None or not s.index:
+            return None
+        price = max(limit_price, price) if is_ask else min(limit_price, price)
+        return round_price(s, cap_at_bound(s, price, index_bound(s, PER_SLICE_SLIPPAGE_PCT)))
 
-async def place_next_chunk(s, price: float) -> None:
-    size = target_resting_size(s, price)
-    min_slice = min_slice_size(s, price)
-    if 0 < size < min_slice and not s.working:
-        await submit_final_market_order(s, size)
-        return
+    def target_resting_size(price: float) -> float:
+        resting = resting_unfilled(s)
+        remaining = round_size(s, total_size - s.filled_base - resting)
+        top_up = round_size(s, resting_chunk_size - resting)
+        if remaining <= 0 or top_up <= 0:
+            return 0.0
+        size = min(top_up, remaining)
+        left_after = round_size(s, remaining - size)
+        if 0 < left_after < round_size(s, min_slice_size(s, price) * 1.2):
+            return remaining
+        return size
 
-    remaining = round_size(s, TOTAL_SIZE - s.filled_base - resting_unfilled(s))
-    min_chunk = max(round_size(s, RESTING_CHUNK_SIZE / MAX_RESTING_ORDERS), min_slice)
-    if len(s.working) >= MAX_RESTING_ORDERS or size <= 0:
-        return
-    # skip chunks below the minimum, but allow the last one if it can rest
-    if size < min_chunk and (size != remaining or size < min_slice):
-        return
-    await submit_order(s, size, price, post_only=POST_ONLY)
+    async def reprice_outdated_orders() -> None:
+        for order in list(s.working.values()):
+            price = target_price()
+            if price is None:
+                return
+            past_target = order["price"] > price if is_ask else order["price"] < price
+            past_index = cap_at_bound(s, order["price"], index_bound(s, PER_SLICE_SLIPPAGE_PCT)) != order["price"]
+            if past_target or past_index:
+                if await modify_order(s, order, order["size"], price) is None:
+                    return
 
+    async def submit_final_market_order(size: float) -> None:
+        reference = s.bid if is_ask else s.ask
+        if not reference or not s.index or cap_at_bound(s, reference, limit_price) != reference:
+            return
+        bound = cap_at_bound(s, worst_price(PER_SLICE_SLIPPAGE_PCT, is_ask, reference), index_bound(s, PER_SLICE_SLIPPAGE_PCT))
+        await submit_order(s, size, round_price(s, cap_at_bound(s, bound, limit_price)), market=True)
 
-async def main():
-    s = await start(MARKET_ID, IS_ASK, STRATEGY_ICEBERG, REDUCE_ONLY, trigger=TRIGGER)
+    async def place_next_chunk(price: float) -> None:
+        size = target_resting_size(price)
+        min_slice = min_slice_size(s, price)
+        if 0 < size < min_slice and not s.working:
+            await submit_final_market_order(size)
+            return
+        remaining = round_size(s, total_size - s.filled_base - resting_unfilled(s))
+        min_chunk = max(round_size(s, resting_chunk_size / max_resting_orders), min_slice)
+        if len(s.working) >= max_resting_orders or size <= 0:
+            return
+        if size < min_chunk and (size != remaining or size < min_slice):
+            return
+        await submit_order(s, size, price, post_only=post_only)
+
     try:
         while True:
-            await reprice_outdated_orders(s)
-            if s.filled_base >= TOTAL_SIZE:
+            await reprice_outdated_orders()
+            if s.filled_base >= total_size:
                 break
-            price = target_price(s)
+            price = target_price()
             if price is not None:
-                await place_next_chunk(s, price)
-            await sleep(s, REPRICE_INTERVAL_S, wake_on_fill=False)
+                await place_next_chunk(price)
+            await sleep(s, reprice_interval_s, wake_on_fill=False)
     except StrategyAbort as e:
         print(f"stopped: {e}")
     finally:
         await stop(s)
-        print(f"filled {s.filled_base}/{TOTAL_SIZE} for {s.filled_quote:.2f} quote")
+        print(f"filled {s.filled_base}/{total_size} for {s.filled_quote:.2f} quote")
+    return {"filled_base": s.filled_base, "filled_quote": s.filled_quote}
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(
+        run(
+            market_id=MARKET_ID,
+            is_ask=IS_ASK,
+            total_size=TOTAL_SIZE,
+            resting_chunk_size=RESTING_CHUNK_SIZE,
+            limit_price=LIMIT_PRICE,
+            max_resting_orders=MAX_RESTING_ORDERS,
+            post_only=POST_ONLY,
+            reprice_interval_s=REPRICE_INTERVAL_S,
+            reduce_only=REDUCE_ONLY,
+            trigger=TRIGGER,
+        )
+    )
