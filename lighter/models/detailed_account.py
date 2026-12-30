@@ -40,7 +40,7 @@ class DetailedAccount(BaseModel):
     code: StrictInt
     message: Optional[StrictStr] = None
     account_type: StrictInt
-    account_trading_mode: Optional[StrictInt] = Field(default=None, description="Classic=0 and Unified=1")
+    account_trading_mode: Optional[StrictInt] = Field(default=None, description="Classic=0, Unified=1, and PortfolioMargin=2")
     index: StrictInt
     l1_address: StrictStr
     cancel_all_time: StrictInt

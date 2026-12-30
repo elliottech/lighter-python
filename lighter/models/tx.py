@@ -28,7 +28,7 @@ class Tx(BaseModel):
     Tx
     """ # noqa: E501
     hash: StrictStr
-    type: Annotated[int, Field(le=64, strict=True, ge=1)]
+    type: Annotated[int, Field(le=66, strict=True, ge=1)]
     info: StrictStr
     event_info: StrictStr
     status: StrictInt

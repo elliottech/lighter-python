@@ -69,7 +69,6 @@ class AccountApi:
         self.api_client = api_client
 
 
-    @validate_call
     async def account(
         self,
         by: StrictStr,
@@ -149,7 +148,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def account_with_http_info(
         self,
         by: StrictStr,
@@ -229,7 +227,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def account_without_preload_content(
         self,
         by: StrictStr,
@@ -383,7 +380,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def account_limits(
         self,
         account_index: StrictInt,
@@ -455,7 +451,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def account_limits_with_http_info(
         self,
         account_index: StrictInt,
@@ -527,7 +522,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def account_limits_without_preload_content(
         self,
         account_index: StrictInt,
@@ -661,7 +655,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def account_metadata(
         self,
         by: StrictStr,
@@ -741,7 +734,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def account_metadata_with_http_info(
         self,
         by: StrictStr,
@@ -821,7 +813,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def account_metadata_without_preload_content(
         self,
         by: StrictStr,
@@ -973,7 +964,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def accounts_by_l1_address(
         self,
         l1_address: StrictStr,
@@ -1045,7 +1035,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def accounts_by_l1_address_with_http_info(
         self,
         l1_address: StrictStr,
@@ -1117,7 +1106,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def accounts_by_l1_address_without_preload_content(
         self,
         l1_address: StrictStr,
@@ -1253,7 +1241,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def apikeys(
         self,
         account_index: StrictInt,
@@ -1329,7 +1316,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def apikeys_with_http_info(
         self,
         account_index: StrictInt,
@@ -1405,7 +1391,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def apikeys_without_preload_content(
         self,
         account_index: StrictInt,
@@ -1548,7 +1533,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def change_account_tier(
         self,
         account_index: StrictInt,
@@ -1624,7 +1608,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def change_account_tier_with_http_info(
         self,
         account_index: StrictInt,
@@ -1700,7 +1683,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def change_account_tier_without_preload_content(
         self,
         account_index: StrictInt,
@@ -1852,7 +1834,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def fee_tiers(
         self,
         filter: Optional[StrictStr] = None,
@@ -1920,7 +1901,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def fee_tiers_with_http_info(
         self,
         filter: Optional[StrictStr] = None,
@@ -1988,7 +1968,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def fee_tiers_without_preload_content(
         self,
         filter: Optional[StrictStr] = None,
@@ -2115,7 +2094,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def get_maker_only_api_keys(
         self,
         authorization: StrictStr,
@@ -2187,7 +2165,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def get_maker_only_api_keys_with_http_info(
         self,
         authorization: StrictStr,
@@ -2259,7 +2236,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def get_maker_only_api_keys_without_preload_content(
         self,
         authorization: StrictStr,
@@ -2393,7 +2369,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def l1_metadata(
         self,
         authorization: StrictStr,
@@ -2465,7 +2440,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def l1_metadata_with_http_info(
         self,
         authorization: StrictStr,
@@ -2537,7 +2511,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def l1_metadata_without_preload_content(
         self,
         authorization: StrictStr,
@@ -2671,7 +2644,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def leaderboard(
         self,
         type: StrictStr,
@@ -2755,7 +2727,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def leaderboard_with_http_info(
         self,
         type: StrictStr,
@@ -2839,7 +2810,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def leaderboard_without_preload_content(
         self,
         type: StrictStr,
@@ -3000,7 +2970,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def lease_options(
         self,
         _request_timeout: Union[
@@ -3064,7 +3033,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def lease_options_with_http_info(
         self,
         _request_timeout: Union[
@@ -3128,7 +3096,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def lease_options_without_preload_content(
         self,
         _request_timeout: Union[
@@ -3246,7 +3213,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def leases(
         self,
         account_index: Annotated[StrictInt, Field(description="Account index to fetch leases for")],
@@ -3326,7 +3292,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def leases_with_http_info(
         self,
         account_index: Annotated[StrictInt, Field(description="Account index to fetch leases for")],
@@ -3406,7 +3371,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def leases_without_preload_content(
         self,
         account_index: Annotated[StrictInt, Field(description="Account index to fetch leases for")],
@@ -3558,7 +3522,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def liquidations(
         self,
         authorization: StrictStr,
@@ -3642,7 +3605,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def liquidations_with_http_info(
         self,
         authorization: StrictStr,
@@ -3726,7 +3688,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def liquidations_without_preload_content(
         self,
         authorization: StrictStr,
@@ -3887,7 +3848,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def lit_lease(
         self,
         tx_info: Annotated[StrictStr, Field(description="Signed transaction info (JSON with L2 signature, L1 signature, etc.)")],
@@ -3967,7 +3927,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def lit_lease_with_http_info(
         self,
         tx_info: Annotated[StrictStr, Field(description="Signed transaction info (JSON with L2 signature, L1 signature, etc.)")],
@@ -4047,7 +4006,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def lit_lease_without_preload_content(
         self,
         tx_info: Annotated[StrictStr, Field(description="Signed transaction info (JSON with L2 signature, L1 signature, etc.)")],
@@ -4206,7 +4164,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def mmp(
         self,
         account_index: StrictInt,
@@ -4290,7 +4247,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def mmp_with_http_info(
         self,
         account_index: StrictInt,
@@ -4374,7 +4330,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def mmp_without_preload_content(
         self,
         account_index: StrictInt,
@@ -4535,7 +4490,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def partner_stats(
         self,
         account_index: StrictInt,
@@ -4615,7 +4569,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def partner_stats_with_http_info(
         self,
         account_index: StrictInt,
@@ -4695,7 +4648,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def partner_stats_without_preload_content(
         self,
         account_index: StrictInt,
@@ -4849,7 +4801,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def pnl(
         self,
         by: StrictStr,
@@ -4945,7 +4896,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def pnl_with_http_info(
         self,
         by: StrictStr,
@@ -5041,7 +4991,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def pnl_without_preload_content(
         self,
         by: StrictStr,
@@ -5229,7 +5178,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def pnl_leaderboard(
         self,
         time_window: StrictStr,
@@ -5317,7 +5265,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def pnl_leaderboard_with_http_info(
         self,
         time_window: StrictStr,
@@ -5405,7 +5352,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def pnl_leaderboard_without_preload_content(
         self,
         time_window: StrictStr,
@@ -5577,7 +5523,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def position_funding(
         self,
         account_index: StrictInt,
@@ -5673,7 +5618,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def position_funding_with_http_info(
         self,
         account_index: StrictInt,
@@ -5769,7 +5713,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def position_funding_without_preload_content(
         self,
         account_index: StrictInt,
@@ -5958,7 +5901,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def public_pools_metadata(
         self,
         index: StrictInt,
@@ -6042,7 +5984,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def public_pools_metadata_with_http_info(
         self,
         index: StrictInt,
@@ -6126,7 +6067,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def public_pools_metadata_without_preload_content(
         self,
         index: StrictInt,
@@ -6287,7 +6227,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def referral_user_referrals(
         self,
         l1_address: StrictStr,
@@ -6379,7 +6318,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def referral_user_referrals_with_http_info(
         self,
         l1_address: StrictStr,
@@ -6471,7 +6409,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def referral_user_referrals_without_preload_content(
         self,
         l1_address: StrictStr,
@@ -6650,7 +6587,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def rfq_create(
         self,
         authorization: StrictStr,
@@ -6738,7 +6674,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def rfq_create_with_http_info(
         self,
         authorization: StrictStr,
@@ -6826,7 +6761,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def rfq_create_without_preload_content(
         self,
         authorization: StrictStr,
@@ -6999,7 +6933,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def rfq_get(
         self,
         authorization: StrictStr,
@@ -7071,7 +7004,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def rfq_get_with_http_info(
         self,
         authorization: StrictStr,
@@ -7143,7 +7075,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def rfq_get_without_preload_content(
         self,
         authorization: StrictStr,
@@ -7277,7 +7208,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def rfq_list(
         self,
         authorization: StrictStr,
@@ -7361,7 +7291,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def rfq_list_with_http_info(
         self,
         authorization: StrictStr,
@@ -7445,7 +7374,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def rfq_list_without_preload_content(
         self,
         authorization: StrictStr,
@@ -7606,7 +7534,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def rfq_respond(
         self,
         authorization: StrictStr,
@@ -7682,7 +7609,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def rfq_respond_with_http_info(
         self,
         authorization: StrictStr,
@@ -7758,7 +7684,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def rfq_respond_without_preload_content(
         self,
         authorization: StrictStr,
@@ -7910,7 +7835,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def rfq_update(
         self,
         authorization: StrictStr,
@@ -7986,7 +7910,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def rfq_update_with_http_info(
         self,
         authorization: StrictStr,
@@ -8062,7 +7985,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def rfq_update_without_preload_content(
         self,
         authorization: StrictStr,
@@ -8214,7 +8136,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def set_api_key_restrictions(
         self,
         account_index: Annotated[StrictInt, Field(description="Account that owns the key.")],
@@ -8314,7 +8235,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def set_api_key_restrictions_with_http_info(
         self,
         account_index: Annotated[StrictInt, Field(description="Account that owns the key.")],
@@ -8414,7 +8334,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def set_api_key_restrictions_without_preload_content(
         self,
         account_index: Annotated[StrictInt, Field(description="Account that owns the key.")],
@@ -8609,7 +8528,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def set_maker_only_api_keys(
         self,
         authorization: StrictStr,
@@ -8685,7 +8603,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def set_maker_only_api_keys_with_http_info(
         self,
         authorization: StrictStr,
@@ -8761,7 +8678,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def set_maker_only_api_keys_without_preload_content(
         self,
         authorization: StrictStr,
@@ -8914,7 +8830,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def tokens(
         self,
         account_index: StrictInt,
@@ -8986,7 +8901,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def tokens_with_http_info(
         self,
         account_index: StrictInt,
@@ -9058,7 +8972,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def tokens_without_preload_content(
         self,
         account_index: StrictInt,
@@ -9192,7 +9105,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def tokens_create(
         self,
         name: StrictStr,
@@ -9280,7 +9192,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def tokens_create_with_http_info(
         self,
         name: StrictStr,
@@ -9368,7 +9279,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def tokens_create_without_preload_content(
         self,
         name: StrictStr,
@@ -9541,7 +9451,6 @@ class AccountApi:
 
 
 
-    @validate_call
     async def tokens_revoke(
         self,
         token_id: StrictInt,
@@ -9617,7 +9526,6 @@ class AccountApi:
         ).data
 
 
-    @validate_call
     async def tokens_revoke_with_http_info(
         self,
         token_id: StrictInt,
@@ -9693,7 +9601,6 @@ class AccountApi:
         )
 
 
-    @validate_call
     async def tokens_revoke_without_preload_content(
         self,
         token_id: StrictInt,

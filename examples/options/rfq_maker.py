@@ -81,17 +81,35 @@ async def main():
         await asyncio.sleep(1.5)
 
         # 4. Read back the RFQ to verify our quote is live
-        updated = await options_api.options_rfq(
-            account_index=client.account_index,
-            rfq_index=target.rfq_index,
-            authorization=auth_token,
-        )
+        try:
+            updated = await options_api.options_rfq(
+                account_index=client.account_index,
+                rfq_index=target.rfq_index,
+                authorization=auth_token,
+            )
+        except lighter.exceptions.ApiException as e:
+            if "22109" in str(e):
+                print(f"RFQ {target.rfq_index} was already filled or expired.")
+                return
+            raise
+        if updated.rfq is None:
+            print(f"RFQ {target.rfq_index} was already filled or expired.")
+            return
         print(f"Updated RFQ bids={updated.rfq.bids} asks={updated.rfq.asks}")
 
         # 5. Remove our quote (bid_amount=None, ask_amount=None clears both sides)
-        tx, resp, err = await client.set_rfq_quote(rfq_index=target.rfq_index)
+        try:
+            tx, resp, err = await client.set_rfq_quote(rfq_index=target.rfq_index)
+        except lighter.exceptions.ApiException as e:
+            if "22109" in str(e):
+                print(f"RFQ {target.rfq_index} was already filled or expired.")
+                return
+            raise
         print(f"set_rfq_quote (clear): {resp=} {err=}")
         if err is not None:
+            if "22109" in str(err):
+                print(f"RFQ {target.rfq_index} was already filled or expired.")
+                return
             raise Exception(err)
     finally:
         await client.close()

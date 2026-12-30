@@ -7494,7 +7494,7 @@
             "type": "integer",
             "format": "uint8",
             "example": "1",
-            "description": "Classic=0 and Unified=1",
+            "description": "Classic=0, Unified=1, and PortfolioMargin=2",
             "enum": [
               0,
               1,
@@ -7680,6 +7680,10 @@
             "type": "boolean",
             "format": "boolean",
             "description": " portfolio margin accounts only: true when the server could not compute the portfolio risk; then available_balance is 0, margin_warning is none, and the margin fields (cross_initial_margin_requirement, cross_maintenance_margin_requirement, cross_asset_value, maintenance_margin_ratio, options_margin engine_value, initial_margin and maintenance_margin) are empty, never standard margin values; portfolio_risk is left out"
+          },
+          "available_order_balance": {
+            "type": "string",
+            "description": " the cross free margin for new options orders and for orders in other markets, as the engine checks it"
           }
         },
         "title": "DetailedAccount",
@@ -7711,9 +7715,7 @@
           "total_asset_value",
           "cross_asset_value",
           "cross_initial_margin_requirement",
-          "cross_maintenance_margin_requirement",
-          "pool_info",
-          "shares"
+          "cross_maintenance_margin_requirement"
         ]
       },
       "DetailedAccounts": {
@@ -7769,7 +7771,7 @@
             "type": "integer",
             "format": "uint8",
             "example": "1",
-            "maximum": 64,
+            "maximum": 66,
             "minimum": 1
           },
           "info": {
@@ -11100,7 +11102,7 @@
             "type": "integer",
             "format": "uint8",
             "example": "1",
-            "maximum": 64,
+            "maximum": 66,
             "minimum": 1
           },
           "info": {
