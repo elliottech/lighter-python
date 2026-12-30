@@ -30,7 +30,7 @@ class EnrichedTx(BaseModel):
     code: StrictInt
     message: Optional[StrictStr] = None
     hash: StrictStr
-    type: Annotated[int, Field(le=64, strict=True, ge=1)]
+    type: Annotated[int, Field(le=66, strict=True, ge=1)]
     info: StrictStr
     event_info: StrictStr
     status: StrictInt

@@ -608,7 +608,7 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **tx**
-> EnrichedTx tx(by, value)
+> EnrichedTx tx(by, value, authorization=authorization, auth=auth)
 
 tx
 
@@ -636,10 +636,12 @@ async with lighter.ApiClient(configuration) as api_client:
     api_instance = lighter.TransactionApi(api_client)
     by = 'by_example' # str | 
     value = 'value_example' # str | 
+    authorization = 'authorization_example' # str |  made for client libraries, if you are using postman or curl, you can pass it in the header (optional)
+    auth = 'auth_example' # str |  made for client libraries, if you are using postman or curl, you can pass it in the header (optional)
 
     try:
         # tx
-        api_response = await api_instance.tx(by, value)
+        api_response = await api_instance.tx(by, value, authorization=authorization, auth=auth)
         print("The response of TransactionApi->tx:\n")
         pprint(api_response)
     except Exception as e:
@@ -655,6 +657,8 @@ Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **by** | **str**|  | 
  **value** | **str**|  | 
+ **authorization** | **str**|  made for client libraries, if you are using postman or curl, you can pass it in the header | [optional] 
+ **auth** | **str**|  made for client libraries, if you are using postman or curl, you can pass it in the header | [optional] 
 
 ### Return type
 

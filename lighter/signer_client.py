@@ -7,7 +7,7 @@ import platform
 import logging
 import os
 import time
-from typing import Dict, List, Optional, Union, Tuple, Any
+from typing import Dict, List, Optional, Sequence, Union, Tuple, Any
 
 from eth_account import Account
 from eth_account.messages import encode_defunct
@@ -90,6 +90,73 @@ class BinaryOptionsOperatorSettleMarketTxReq(ctypes.Structure):
     ]
 
 
+class SetMMPTxReq(ctypes.Structure):
+    _fields_ = [
+        ("SystemAssetIndex", ctypes.c_uint16),
+        ("WindowMs", ctypes.c_uint32),
+        ("FrozenTimeMs", ctypes.c_uint32),
+        ("QtyLimit", ctypes.c_longlong),
+        ("NetDeltaLimit", ctypes.c_longlong),
+        ("AbsDeltaLimit", ctypes.c_longlong),
+        ("NetVegaLimit", ctypes.c_longlong),
+        ("AbsVegaLimit", ctypes.c_longlong),
+    ]
+
+
+class RFQLegReq(ctypes.Structure):
+    _fields_ = [
+        ("MarketIndex", ctypes.c_int64),
+        ("Size", ctypes.c_int64),
+        ("IsAsk", ctypes.c_uint8),
+    ]
+
+
+class SetRFQTxReq(ctypes.Structure):
+    _fields_ = [
+        ("SystemAssetIndex", ctypes.c_uint16),
+        ("HasPerpLeg", ctypes.c_uint8),
+        ("PerpLeg", RFQLegReq),
+        ("HasSpotLeg", ctypes.c_uint8),
+        ("SpotLeg", RFQLegReq),
+        ("OptionLegCount", ctypes.c_uint8),
+        ("OptionLegs", RFQLegReq * 16),
+        ("HasRecipient", ctypes.c_uint8),
+        ("RecipientAccountIndex", ctypes.c_int64),
+        ("RFQExpiredAt", ctypes.c_int64),
+    ]
+
+
+class SetRFQQuoteTxReq(ctypes.Structure):
+    _fields_ = [
+        ("RFQIndex", ctypes.c_int64),
+        ("HasBid", ctypes.c_uint8),
+        ("BidAmount", ctypes.c_int64),
+        ("BidExpiredAt", ctypes.c_int64),
+        ("HasAsk", ctypes.c_uint8),
+        ("AskAmount", ctypes.c_int64),
+        ("AskExpiredAt", ctypes.c_int64),
+    ]
+
+
+class ExecuteRFQTxReq(ctypes.Structure):
+    _fields_ = [
+        ("RFQIndex", ctypes.c_int64),
+        ("IsAsk", ctypes.c_uint8),
+        ("HasLimit", ctypes.c_uint8),
+        ("LimitAmount", ctypes.c_int64),
+    ]
+
+
+def _to_rfq_leg(leg: Union[RFQLegReq, Dict[str, Any]]) -> RFQLegReq:
+    if isinstance(leg, RFQLegReq):
+        return leg
+    return RFQLegReq(
+        MarketIndex=int(leg["market_index"]),
+        Size=int(leg["size"]),
+        IsAsk=int(bool(leg.get("is_ask", False))),
+    )
+
+
 class StrOrErr(ctypes.Structure):
     _fields_ = [('str', ctypes.c_void_p), ('err', ctypes.c_void_p)]
 
@@ -170,7 +237,7 @@ def __populate_shared_library_functions(signer):
     signer.SignChangeECDSAPubKey.restype = SignedTxResponse
 
     signer.SignCreateOrder.argtypes = [ctypes.c_longlong, ctypes.c_longlong, ctypes.c_longlong, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
-                                            ctypes.c_int, ctypes.c_int, ctypes.c_longlong, ctypes.c_longlong, ctypes.c_int, ctypes.c_int, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_longlong, ctypes.c_int, ctypes.c_longlong]
+                                            ctypes.c_int, ctypes.c_int, ctypes.c_longlong, ctypes.c_longlong, ctypes.c_int, ctypes.c_int, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_longlong, ctypes.c_int, ctypes.c_longlong]
     signer.SignCreateOrder.restype = SignedTxResponse
 
     signer.SignCreateGroupedOrders.argtypes = [ctypes.c_uint8, ctypes.POINTER(CreateOrderTxReq), ctypes.c_int, ctypes.c_longlong, ctypes.c_int, ctypes.c_int, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_longlong, ctypes.c_int, ctypes.c_longlong]
@@ -242,6 +309,21 @@ def __populate_shared_library_functions(signer):
 
     signer.SignBinaryOptionsOperatorSettleMarket.argtypes = [ctypes.POINTER(BinaryOptionsOperatorSettleMarketTxReq), ctypes.c_uint8, ctypes.c_longlong, ctypes.c_int, ctypes.c_longlong]
     signer.SignBinaryOptionsOperatorSettleMarket.restype = SignedTxResponse
+
+    signer.SignSetMMP.argtypes = [ctypes.POINTER(SetMMPTxReq), ctypes.c_uint8, ctypes.c_longlong, ctypes.c_int, ctypes.c_longlong]
+    signer.SignSetMMP.restype = SignedTxResponse
+
+    signer.SignResetMMP.argtypes = [ctypes.c_uint16, ctypes.c_uint8, ctypes.c_longlong, ctypes.c_int, ctypes.c_longlong]
+    signer.SignResetMMP.restype = SignedTxResponse
+
+    signer.SignSetRFQ.argtypes = [ctypes.POINTER(SetRFQTxReq), ctypes.c_uint8, ctypes.c_longlong, ctypes.c_int, ctypes.c_longlong]
+    signer.SignSetRFQ.restype = SignedTxResponse
+
+    signer.SignSetRFQQuote.argtypes = [ctypes.POINTER(SetRFQQuoteTxReq), ctypes.c_uint8, ctypes.c_longlong, ctypes.c_int, ctypes.c_longlong]
+    signer.SignSetRFQQuote.restype = SignedTxResponse
+
+    signer.SignExecuteRFQ.argtypes = [ctypes.POINTER(ExecuteRFQTxReq), ctypes.c_uint8, ctypes.c_longlong, ctypes.c_int, ctypes.c_longlong]
+    signer.SignExecuteRFQ.restype = SignedTxResponse
 
     signer.Free.argtypes = [ctypes.c_void_p]
     signer.Free.restype = None
@@ -415,6 +497,10 @@ class SignerClient:
     ASSET_MARGIN_MODE_DISABLED = 0
     ASSET_MARGIN_MODE_ENABLED = 1
 
+    ACCOUNT_TRADING_MODE_CROSS = 0
+    ACCOUNT_TRADING_MODE_UNIFIED = 1
+    ACCOUNT_TRADING_MODE_UNIFIED_PORTFOLIO = 2
+
     ISOLATED_MARGIN_REMOVE_COLLATERAL = 0
     ISOLATED_MARGIN_ADD_COLLATERAL = 1
 
@@ -431,6 +517,13 @@ class SignerClient:
     SELF_TRADE_EQUALITY_MASTER_ACCOUNT_INDEX = 1
 
     NIL_MARKET_INDEX = 255
+    NIL_SYSTEM_ASSET_INDEX = 0
+    NIL_ACCOUNT_INDEX = (1 << 48) - 1
+    RFQ_MAX_OPTIONS_LEGS = 16
+
+    TX_TYPE_SET_RFQ = 64
+    TX_TYPE_SET_RFQ_QUOTE = 65
+    TX_TYPE_EXECUTE_RFQ = 66
 
     NIL_ORDER_VERSION = 0
 
@@ -676,6 +769,7 @@ class SignerClient:
             integrator_maker_fee: int = 0,
             self_trade_behavior_mode: int = 0,
             self_trade_equality_mode: int = 0,
+            is_mmp: bool = False,
             skip_nonce: int = SKIP_NONCE_OFF,
             nonce: int = DEFAULT_NONCE,
             api_key_index: int = DEFAULT_API_KEY_INDEX
@@ -696,6 +790,7 @@ class SignerClient:
             integrator_maker_fee,
             self_trade_behavior_mode,
             self_trade_equality_mode,
+            int(is_mmp),
             skip_nonce,
             nonce,
             api_key_index,
@@ -893,6 +988,126 @@ class SignerClient:
         )
         return self.__decode_tx_info(self.signer.SignBinaryOptionsOperatorSettleMarket(ctypes.byref(req), skip_nonce, nonce, api_key_index, self.account_index))
 
+    def sign_set_mmp(
+            self,
+            system_asset_index: int,
+            window_ms: int,
+            frozen_time_ms: int,
+            qty_limit: int,
+            net_delta_limit: int,
+            abs_delta_limit: int,
+            net_vega_limit: int,
+            abs_vega_limit: int,
+            skip_nonce: int = SKIP_NONCE_OFF,
+            nonce: int = DEFAULT_NONCE,
+            api_key_index: int = DEFAULT_API_KEY_INDEX,
+    ) -> Union[Tuple[str, str, str, None], Tuple[None, None, None, str]]:
+        req = SetMMPTxReq(
+            SystemAssetIndex=system_asset_index,
+            WindowMs=window_ms,
+            FrozenTimeMs=frozen_time_ms,
+            QtyLimit=qty_limit,
+            NetDeltaLimit=net_delta_limit,
+            AbsDeltaLimit=abs_delta_limit,
+            NetVegaLimit=net_vega_limit,
+            AbsVegaLimit=abs_vega_limit,
+        )
+        return self.__decode_tx_info(self.signer.SignSetMMP(ctypes.byref(req), skip_nonce, nonce, api_key_index, self.account_index))
+
+    def sign_reset_mmp(
+            self,
+            system_asset_index: int,
+            skip_nonce: int = SKIP_NONCE_OFF,
+            nonce: int = DEFAULT_NONCE,
+            api_key_index: int = DEFAULT_API_KEY_INDEX,
+    ) -> Union[Tuple[str, str, str, None], Tuple[None, None, None, str]]:
+        return self.__decode_tx_info(self.signer.SignResetMMP(system_asset_index, skip_nonce, nonce, api_key_index, self.account_index))
+
+    def sign_set_rfq(
+            self,
+            system_asset_index: int = NIL_SYSTEM_ASSET_INDEX,
+            option_legs: Optional[Sequence[Union[RFQLegReq, Dict[str, Any]]]] = None,
+            perp_leg: Optional[Union[RFQLegReq, Dict[str, Any]]] = None,
+            spot_leg: Optional[Union[RFQLegReq, Dict[str, Any]]] = None,
+            recipient_account_index: Optional[int] = None,
+            rfq_expired_at: int = 0,
+            eth_private_key: Optional[str] = None,
+            skip_nonce: int = SKIP_NONCE_OFF,
+            nonce: int = DEFAULT_NONCE,
+            api_key_index: int = DEFAULT_API_KEY_INDEX,
+    ) -> Union[Tuple[str, str, str, None], Tuple[None, None, None, str]]:
+        opt_legs = list(option_legs) if option_legs else []
+        if len(opt_legs) > self.RFQ_MAX_OPTIONS_LEGS:
+            return None, None, None, f"too many option legs: {len(opt_legs)} (max {self.RFQ_MAX_OPTIONS_LEGS})"
+        is_directed = recipient_account_index is not None and recipient_account_index != self.NIL_ACCOUNT_INDEX
+        if is_directed and not eth_private_key:
+            return None, None, None, "eth_private_key is required for directed RFQs"
+        option_array = (RFQLegReq * self.RFQ_MAX_OPTIONS_LEGS)()
+        try:
+            for i, leg in enumerate(opt_legs):
+                option_array[i] = _to_rfq_leg(leg)
+
+            req = SetRFQTxReq(
+                SystemAssetIndex=system_asset_index,
+                HasPerpLeg=1 if perp_leg is not None else 0,
+                PerpLeg=_to_rfq_leg(perp_leg) if perp_leg is not None else RFQLegReq(),
+                HasSpotLeg=1 if spot_leg is not None else 0,
+                SpotLeg=_to_rfq_leg(spot_leg) if spot_leg is not None else RFQLegReq(),
+                OptionLegCount=len(opt_legs),
+                OptionLegs=option_array,
+                HasRecipient=1 if is_directed else 0,
+                RecipientAccountIndex=recipient_account_index if is_directed else 0,
+                RFQExpiredAt=rfq_expired_at,
+            )
+        except (KeyError, TypeError, ValueError) as e:
+            return None, None, None, str(e)
+        res = self.signer.SignSetRFQ(ctypes.byref(req), skip_nonce, nonce, api_key_index, self.account_index)
+        if is_directed:
+            try:
+                return self.__decode_and_sign_tx_info(eth_private_key, res)
+            except (ValueError, TypeError) as e:
+                return None, None, None, str(e)
+        return self.__decode_tx_info(res)
+
+    def sign_set_rfq_quote(
+            self,
+            rfq_index: int,
+            bid_amount: Optional[int] = None,
+            bid_expired_at: int = 0,
+            ask_amount: Optional[int] = None,
+            ask_expired_at: int = 0,
+            skip_nonce: int = SKIP_NONCE_OFF,
+            nonce: int = DEFAULT_NONCE,
+            api_key_index: int = DEFAULT_API_KEY_INDEX,
+    ) -> Union[Tuple[str, str, str, None], Tuple[None, None, None, str]]:
+        req = SetRFQQuoteTxReq(
+            RFQIndex=rfq_index,
+            HasBid=1 if bid_amount is not None else 0,
+            BidAmount=bid_amount if bid_amount is not None else 0,
+            BidExpiredAt=bid_expired_at if bid_amount is not None else 0,
+            HasAsk=1 if ask_amount is not None else 0,
+            AskAmount=ask_amount if ask_amount is not None else 0,
+            AskExpiredAt=ask_expired_at if ask_amount is not None else 0,
+        )
+        return self.__decode_tx_info(self.signer.SignSetRFQQuote(ctypes.byref(req), skip_nonce, nonce, api_key_index, self.account_index))
+
+    def sign_execute_rfq(
+            self,
+            rfq_index: int,
+            is_ask: bool,
+            limit_amount: Optional[int] = None,
+            skip_nonce: int = SKIP_NONCE_OFF,
+            nonce: int = DEFAULT_NONCE,
+            api_key_index: int = DEFAULT_API_KEY_INDEX,
+    ) -> Union[Tuple[str, str, str, None], Tuple[None, None, None, str]]:
+        req = ExecuteRFQTxReq(
+            RFQIndex=rfq_index,
+            IsAsk=1 if is_ask else 0,
+            HasLimit=1 if limit_amount is not None else 0,
+            LimitAmount=limit_amount if limit_amount is not None else 0,
+        )
+        return self.__decode_tx_info(self.signer.SignExecuteRFQ(ctypes.byref(req), skip_nonce, nonce, api_key_index, self.account_index))
+
     @process_api_key_and_nonce
     async def create_order(
             self,
@@ -912,6 +1127,7 @@ class SignerClient:
             integrator_maker_fee: int = 0,
             self_trade_behavior_mode: int = 0,
             self_trade_equality_mode: int = 0,
+            is_mmp: bool = False,
             skip_nonce : int = SKIP_NONCE_OFF,
             nonce: int = DEFAULT_NONCE,
             api_key_index: int = DEFAULT_API_KEY_INDEX
@@ -932,6 +1148,7 @@ class SignerClient:
             integrator_maker_fee=integrator_maker_fee,
             self_trade_behavior_mode=self_trade_behavior_mode,
             self_trade_equality_mode=self_trade_equality_mode,
+            is_mmp=is_mmp,
             skip_nonce=skip_nonce,
             nonce=nonce,
             api_key_index=api_key_index,
@@ -1647,6 +1864,139 @@ class SignerClient:
     async def binary_options_operator_settle_market(self, market_slot: int, market_index: int, settlement_price: int, is_refund: int, skip_nonce: int = SKIP_NONCE_OFF, nonce: int = DEFAULT_NONCE, api_key_index: int = DEFAULT_API_KEY_INDEX):
         tx_type, tx_info, tx_hash, error = self.sign_binary_options_operator_settle_market(
             market_slot, market_index, settlement_price, is_refund, skip_nonce, nonce, api_key_index
+        )
+        if error is not None:
+            return None, None, error
+        api_response = await self.send_tx(tx_type=tx_type, tx_info=tx_info)
+        return tx_info, api_response, None
+
+    @process_api_key_and_nonce
+    async def set_mmp(
+            self,
+            system_asset_index: int,
+            window_ms: int,
+            frozen_time_ms: int,
+            qty_limit: int,
+            net_delta_limit: int,
+            abs_delta_limit: int,
+            net_vega_limit: int,
+            abs_vega_limit: int,
+            skip_nonce: int = SKIP_NONCE_OFF,
+            nonce: int = DEFAULT_NONCE,
+            api_key_index: int = DEFAULT_API_KEY_INDEX,
+    ):
+        tx_type, tx_info, tx_hash, error = self.sign_set_mmp(
+            system_asset_index,
+            window_ms,
+            frozen_time_ms,
+            qty_limit,
+            net_delta_limit,
+            abs_delta_limit,
+            net_vega_limit,
+            abs_vega_limit,
+            skip_nonce,
+            nonce,
+            api_key_index,
+        )
+        if error is not None:
+            return None, None, error
+        api_response = await self.send_tx(tx_type=tx_type, tx_info=tx_info)
+        return tx_info, api_response, None
+
+    @process_api_key_and_nonce
+    async def reset_mmp(
+            self,
+            system_asset_index: int,
+            skip_nonce: int = SKIP_NONCE_OFF,
+            nonce: int = DEFAULT_NONCE,
+            api_key_index: int = DEFAULT_API_KEY_INDEX,
+    ):
+        tx_type, tx_info, tx_hash, error = self.sign_reset_mmp(
+            system_asset_index,
+            skip_nonce,
+            nonce,
+            api_key_index,
+        )
+        if error is not None:
+            return None, None, error
+        api_response = await self.send_tx(tx_type=tx_type, tx_info=tx_info)
+        return tx_info, api_response, None
+
+    @process_api_key_and_nonce
+    async def set_rfq(
+            self,
+            system_asset_index: int = NIL_SYSTEM_ASSET_INDEX,
+            option_legs: Optional[Sequence[Union[RFQLegReq, Dict[str, Any]]]] = None,
+            perp_leg: Optional[Union[RFQLegReq, Dict[str, Any]]] = None,
+            spot_leg: Optional[Union[RFQLegReq, Dict[str, Any]]] = None,
+            recipient_account_index: Optional[int] = None,
+            rfq_expired_at: int = 0,
+            eth_private_key: Optional[str] = None,
+            skip_nonce: int = SKIP_NONCE_OFF,
+            nonce: int = DEFAULT_NONCE,
+            api_key_index: int = DEFAULT_API_KEY_INDEX,
+    ):
+        tx_type, tx_info, tx_hash, error = self.sign_set_rfq(
+            system_asset_index=system_asset_index,
+            option_legs=option_legs,
+            perp_leg=perp_leg,
+            spot_leg=spot_leg,
+            recipient_account_index=recipient_account_index,
+            rfq_expired_at=rfq_expired_at,
+            eth_private_key=eth_private_key,
+            skip_nonce=skip_nonce,
+            nonce=nonce,
+            api_key_index=api_key_index,
+        )
+        if error is not None:
+            return None, None, error
+        api_response = await self.send_tx(tx_type=tx_type, tx_info=tx_info)
+        return tx_info, api_response, None
+
+    @process_api_key_and_nonce
+    async def set_rfq_quote(
+            self,
+            rfq_index: int,
+            bid_amount: Optional[int] = None,
+            bid_expired_at: int = 0,
+            ask_amount: Optional[int] = None,
+            ask_expired_at: int = 0,
+            skip_nonce: int = SKIP_NONCE_OFF,
+            nonce: int = DEFAULT_NONCE,
+            api_key_index: int = DEFAULT_API_KEY_INDEX,
+    ):
+        tx_type, tx_info, tx_hash, error = self.sign_set_rfq_quote(
+            rfq_index=rfq_index,
+            bid_amount=bid_amount,
+            bid_expired_at=bid_expired_at,
+            ask_amount=ask_amount,
+            ask_expired_at=ask_expired_at,
+            skip_nonce=skip_nonce,
+            nonce=nonce,
+            api_key_index=api_key_index,
+        )
+        if error is not None:
+            return None, None, error
+        api_response = await self.send_tx(tx_type=tx_type, tx_info=tx_info)
+        return tx_info, api_response, None
+
+    @process_api_key_and_nonce
+    async def execute_rfq(
+            self,
+            rfq_index: int,
+            is_ask: bool,
+            limit_amount: Optional[int] = None,
+            skip_nonce: int = SKIP_NONCE_OFF,
+            nonce: int = DEFAULT_NONCE,
+            api_key_index: int = DEFAULT_API_KEY_INDEX,
+    ):
+        tx_type, tx_info, tx_hash, error = self.sign_execute_rfq(
+            rfq_index=rfq_index,
+            is_ask=is_ask,
+            limit_amount=limit_amount,
+            skip_nonce=skip_nonce,
+            nonce=nonce,
+            api_key_index=api_key_index,
         )
         if error is not None:
             return None, None, error

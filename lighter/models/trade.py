@@ -78,15 +78,15 @@ class Trade(BaseModel):
     @field_validator('type')
     def type_validate_enum(cls, value):
         """Validates the enum"""
-        if value not in set(['trade', 'liquidation', 'deleverage', 'market-settlement']):
-            raise ValueError("must be one of enum values ('trade', 'liquidation', 'deleverage', 'market-settlement')")
+        if value not in set(['trade', 'liquidation', 'deleverage', 'market-settlement', 'rfq']):
+            raise ValueError("must be one of enum values ('trade', 'liquidation', 'deleverage', 'market-settlement', 'rfq')")
         return value
 
     @field_validator('market_kind')
     def market_kind_validate_enum(cls, value):
         """Validates the enum"""
-        if value not in set(['spot', 'bo', 'perps']):
-            raise ValueError("must be one of enum values ('spot', 'bo', 'perps')")
+        if value not in set(['spot', 'bo', 'perps', 'options']):
+            raise ValueError("must be one of enum values ('spot', 'bo', 'perps', 'options')")
         return value
 
     model_config = ConfigDict(
