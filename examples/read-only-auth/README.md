@@ -27,6 +27,7 @@ This will:
 - Query all accounts for your L1 address
 - Generate new API key pairs for each account
 - Change API key 253 to use the new keys
+- Restrict API key 253 to market 0, which makes its auth tokens read-only
 - Output configuration in JSON format
 
 ### Configuration Variables
@@ -121,6 +122,12 @@ Each token is valid for 8 hours from its timestamp:
 
 ## Security
 
+### Why the Tokens Are Read-Only
+
+Auth tokens from `create_auth_token_with_expiry` are **not** read-only by default: they can also change account settings, such as the account tier, and create `ro:` tokens. The server only limits them to reads because `setup.py` puts a market whitelist on API key 253. Clearing that restriction makes existing tokens full-access again. Tokens from a key set without `setup.py` are also full-access.
+
+If you set up API key 253 with an older version of this example, follow [Invalidating Tokens](#invalidating-tokens).
+
 ### API Key 253
 
 We use API key index 253 because:
@@ -142,10 +149,13 @@ Re-running the setup script generates new API keys for index 253, which invalida
 - You want to rotate your tokens periodically
 - You need to revoke access immediately
 
+This does not revoke `ro:` read-only tokens, which stay valid until they expire. You can list and revoke those on the [read-only tokens page](https://app.lighter.xyz/read-only-tokens/).
+
 ### Best Practices
 
-1. **Store tokens securely**: The `auth-tokens.json` file contains sensitive data (read only, but still)
-2. **Dedicated API key**: Use API key 253 for read-only token generation, as it can be invalidated easily.
+1. **Store tokens securely**: The `auth-tokens.json` file gives read access to your private account data
+2. **Protect `config.json`**: Its API private keys can still trade market 0
+3. **Dedicated API key**: Use API key 253 for read-only token generation, as it can be invalidated easily.
 
 
 ## Troubleshooting

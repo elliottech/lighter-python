@@ -40,6 +40,14 @@ async def setup_account(eth_private_key, account_index, base_url, api_key_index)
         await tx_client.close()
         return None, f"Failed to verify API key for account {account_index}: {err}"
 
+    # A market whitelist is what makes the key's auth tokens read-only.
+    _, err = await tx_client.set_api_key_restrictions(
+        eth_private_key, api_key_index, market_ids=[0], public_key=public_key,
+    )
+    if err is not None:
+        await tx_client.close()
+        return None, f"Failed to restrict API key for account {account_index}: {err}"
+
     await tx_client.close()
 
     return {
