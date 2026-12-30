@@ -23,11 +23,10 @@ from lighter.models.options_rfq import OptionsRfq
 from typing import Optional, Set
 from typing_extensions import Self
 
-
 class RespGetOptionsRfq(BaseModel):
     """
     RespGetOptionsRfq
-    """  # noqa: E501
+    """ # noqa: E501
     code: StrictInt
     message: Optional[StrictStr] = None
     rfq: Optional[OptionsRfq] = None
@@ -40,12 +39,14 @@ class RespGetOptionsRfq(BaseModel):
         protected_namespaces=(),
     )
 
+
     def to_str(self) -> str:
         """Returns the string representation of the model using alias"""
         return pprint.pformat(self.model_dump(by_alias=True))
 
     def to_json(self) -> str:
         """Returns the JSON representation of the model using alias"""
+        # TODO: pydantic v2: use .model_dump_json(by_alias=True, exclude_unset=True) instead
         return json.dumps(self.to_dict())
 
     @classmethod
@@ -54,17 +55,33 @@ class RespGetOptionsRfq(BaseModel):
         return cls.from_dict(json.loads(json_str))
 
     def to_dict(self) -> Dict[str, Any]:
-        excluded_fields: Set[str] = set(["additional_properties"])
+        """Return the dictionary representation of the model using alias.
+
+        This has the following differences from calling pydantic's
+        `self.model_dump(by_alias=True)`:
+
+        * `None` is only added to the output dict for nullable fields that
+          were set at model initialization. Other fields with value `None`
+          are ignored.
+        * Fields in `self.additional_properties` are added to the output dict.
+        """
+        excluded_fields: Set[str] = set([
+            "additional_properties",
+        ])
+
         _dict = self.model_dump(
             by_alias=True,
             exclude=excluded_fields,
             exclude_none=True,
         )
+        # override the default output from pydantic by calling `to_dict()` of rfq
         if self.rfq:
-            _dict["rfq"] = self.rfq.to_dict()
+            _dict['rfq'] = self.rfq.to_dict()
+        # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
+
         return _dict
 
     @classmethod
@@ -79,10 +96,13 @@ class RespGetOptionsRfq(BaseModel):
         _obj = cls.model_construct(**{
             "code": obj.get("code"),
             "message": obj.get("message"),
-            "rfq": OptionsRfq.from_dict(obj["rfq"]) if obj.get("rfq") is not None else None,
+            "rfq": OptionsRfq.from_dict(obj["rfq"]) if obj.get("rfq") is not None else None
         })
+        # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:
                 _obj.additional_properties[_key] = obj.get(_key)
 
         return _obj
+
+

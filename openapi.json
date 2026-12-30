@@ -1293,7 +1293,8 @@
                 "trade",
                 "liquidation",
                 "deleverage",
-                "market-settlement"
+                "market-settlement",
+                "rfq"
               ],
               "default": "all"
             }
@@ -2537,7 +2538,8 @@
                 "trade",
                 "liquidation",
                 "deleverage",
-                "market-settlement"
+                "market-settlement",
+                "rfq"
               ],
               "default": "all"
             }
@@ -2792,6 +2794,24 @@
             "name": "value",
             "in": "query",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "description": " made for client libraries, if you are using postman or curl, you can pass it in the header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "auth",
+            "in": "query",
+            "description": " made for client libraries, if you are using postman or curl, you can pass it in the header",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3903,7 +3923,7 @@
               "minimum": 1,
               "maximum": 100
             },
-            "description": "Number of results to return (1\u2013100, default 20)"
+            "description": "Number of results to return (1–100, default 20)"
           }
         ],
         "responses": {
@@ -3937,7 +3957,7 @@
         "tags": [
           "account"
         ],
-        "description": "Submit a LIT lease transfer. The server calculates the required fee based on lease_amount and duration_days, then executes the transfer. Fee formula (integer arithmetic): fee = lease_amount \u00d7 (annual_rate \u00d7 100) \u00d7 duration_days / (360 \u00d7 10000).",
+        "description": "Submit a LIT lease transfer. The server calculates the required fee based on lease_amount and duration_days, then executes the transfer. Fee formula (integer arithmetic): fee = lease_amount × (annual_rate × 100) × duration_days / (360 × 10000).",
         "parameters": [
           {
             "name": "authorization",
@@ -6108,6 +6128,259 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RespGetTradingModePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCode"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/optionsRfq": {
+      "get": {
+        "summary": "optionsRfq",
+        "description": "Get one native options RFQ (tx types 64-66), or the account's active one when rfq_index is omitted (rfq is null when it has none). The requester sees every live quote on its RFQ. A directed RFQ is seen by its recipient only, whitelisted or not; an open RFQ by the whitelisted makers. Both see only their own quotes; to anyone else the RFQ reads as not active (22109). Quotes are package totals in 1e-6 USDC, best first, expired quotes left out. Identities are hidden: account_index is only shown to its own account. An rfq_index that is not active gets 22109.",
+        "operationId": "optionsRfq",
+        "tags": [
+          "options"
+        ],
+        "parameters": [
+          {
+            "name": "account_index",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "rfq_index",
+            "in": "query",
+            "description": " omitted: the account's active RFQ",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "description": " made for client libraries, if you are using postman or curl, you can pass it in the header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "auth",
+            "in": "query",
+            "description": " made for client libraries, if you are using postman or curl, you can pass it in the header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespGetOptionsRfq"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCode"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/optionsRfqs": {
+      "get": {
+        "summary": "optionsRfqs",
+        "description": "Get the native options RFQs the account may see, newest first: its own, the RFQs directed to it, and, for a whitelisted maker, the open ones. An account that is not a maker gets 200 with its own and the RFQs directed to it. Each RFQ shows only the account's own quotes, except on its own RFQ. Filter by system_asset_index or symbol; cursor is the next_cursor of the previous page, empty on the last.",
+        "operationId": "optionsRfqs",
+        "tags": [
+          "options"
+        ],
+        "parameters": [
+          {
+            "name": "account_index",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "system_asset_index",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "description": " made for client libraries, if you are using postman or curl, you can pass it in the header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "auth",
+            "in": "query",
+            "description": " made for client libraries, if you are using postman or curl, you can pass it in the header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespGetOptionsRfqs"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCode"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/optionsRfqHistory": {
+      "get": {
+        "summary": "optionsRfqHistory",
+        "description": "Get the account's native options RFQ requests, cancels and executions, newest first (kept 90 days). An execution's result is executed, quote_cancelled (the quote was removed, the RFQ stays open, nothing traded) or rfq_cancelled (the RFQ was cleared, nothing traded); a failed transaction has status failed and no execution. cursor is the next_cursor of the previous page.",
+        "operationId": "optionsRfqHistory",
+        "tags": [
+          "options"
+        ],
+        "parameters": [
+          {
+            "name": "account_index",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "description": " made for client libraries, if you are using postman or curl, you can pass it in the header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "auth",
+            "in": "query",
+            "description": " made for client libraries, if you are using postman or curl, you can pass it in the header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespGetOptionsRfqHistory"
                 }
               }
             }
@@ -10380,7 +10653,8 @@
               "trade",
               "liquidation",
               "deleverage",
-              "market-settlement"
+              "market-settlement",
+              "rfq"
             ]
           },
           "market_id": {
@@ -16007,6 +16281,436 @@
           "available_balance",
           "meets_initial_margin",
           "blockers"
+        ]
+      },
+      "OptionsRfqLeg": {
+        "type": "object",
+        "title": "OptionsRfqLeg",
+        "properties": {
+          "slot": {
+            "type": "integer",
+            "format": "int32",
+            "example": 2
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "perps",
+              "spot",
+              "option"
+            ]
+          },
+          "market_id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 70001
+          },
+          "symbol": {
+            "type": "string",
+            "example": "BTC-27DEC26-100000-C"
+          },
+          "market_type": {
+            "type": "string",
+            "example": "options_call"
+          },
+          "is_ask": {
+            "type": "boolean",
+            "example": false
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          },
+          "raw_size": {
+            "type": "integer",
+            "format": "int64",
+            "example": 5000
+          },
+          "size": {
+            "type": "string",
+            "example": "0.5000"
+          }
+        },
+        "required": [
+          "slot",
+          "kind",
+          "market_id",
+          "symbol",
+          "market_type",
+          "is_ask",
+          "side",
+          "raw_size",
+          "size"
+        ]
+      },
+      "OptionsRfqQuote": {
+        "type": "object",
+        "title": "OptionsRfqQuote",
+        "properties": {
+          "raw_amount": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1234500000
+          },
+          "amount": {
+            "type": "string",
+            "example": "1234.500000"
+          },
+          "expired_at": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1798000300000
+          },
+          "account_index": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "is_own": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "raw_amount",
+          "amount",
+          "expired_at",
+          "is_own"
+        ]
+      },
+      "OptionsRfq": {
+        "type": "object",
+        "title": "OptionsRfq",
+        "properties": {
+          "rfq_index": {
+            "type": "integer",
+            "format": "int64",
+            "example": 42
+          },
+          "system_asset_index": {
+            "type": "integer",
+            "format": "int32",
+            "example": 1
+          },
+          "symbol": {
+            "type": "string",
+            "example": "BTC"
+          },
+          "account_index": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "recipient_account_index": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "is_own": {
+            "type": "boolean",
+            "example": true
+          },
+          "expired_at": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1798000300000
+          },
+          "legs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionsRfqLeg"
+            }
+          },
+          "bids": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionsRfqQuote"
+            }
+          },
+          "asks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionsRfqQuote"
+            }
+          },
+          "client_rfq_index": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          }
+        },
+        "required": [
+          "rfq_index",
+          "system_asset_index",
+          "symbol",
+          "is_own",
+          "expired_at",
+          "legs",
+          "bids",
+          "asks"
+        ]
+      },
+      "OptionsRfqReason": {
+        "type": "object",
+        "title": "OptionsRfqReason",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "example": 22113
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "OptionsRfqExecution": {
+        "type": "object",
+        "title": "OptionsRfqExecution",
+        "properties": {
+          "tx_hash": {
+            "type": "string"
+          },
+          "rfq_index": {
+            "type": "integer",
+            "format": "int64",
+            "example": 42
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "requester",
+              "quoter"
+            ]
+          },
+          "is_ask": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "executed",
+              "quote_cancelled",
+              "rfq_cancelled"
+            ]
+          },
+          "reason": {
+            "$ref": "#/components/schemas/OptionsRfqReason",
+            "nullable": true
+          },
+          "raw_quote_amount": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1234500000
+          },
+          "quote_amount": {
+            "type": "string",
+            "example": "1234.500000"
+          },
+          "quote_account_index": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "legs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionsRfqLeg"
+            }
+          },
+          "transaction_time": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1257894000000000
+          },
+          "client_rfq_index": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          }
+        },
+        "required": [
+          "tx_hash",
+          "rfq_index",
+          "role",
+          "result",
+          "raw_quote_amount",
+          "quote_amount",
+          "legs",
+          "transaction_time"
+        ]
+      },
+      "OptionsRfqHistoryEntry": {
+        "type": "object",
+        "title": "OptionsRfqHistoryEntry",
+        "properties": {
+          "tx_hash": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "set",
+              "cancel",
+              "execute"
+            ]
+          },
+          "rfq_index": {
+            "type": "integer",
+            "format": "int64",
+            "example": 42
+          },
+          "transaction_time": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1257894000000000
+          },
+          "block_height": {
+            "type": "integer",
+            "format": "int64",
+            "example": 123
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "failed"
+            ]
+          },
+          "error": {
+            "$ref": "#/components/schemas/OptionsRfqReason",
+            "nullable": true
+          },
+          "system_asset_index": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "legs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionsRfqLeg"
+            }
+          },
+          "cleared_rfq_index": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "execution": {
+            "$ref": "#/components/schemas/OptionsRfqExecution",
+            "nullable": true
+          },
+          "client_rfq_index": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          }
+        },
+        "required": [
+          "tx_hash",
+          "type",
+          "rfq_index",
+          "transaction_time",
+          "block_height",
+          "status",
+          "symbol",
+          "legs"
+        ]
+      },
+      "RespGetOptionsRfq": {
+        "type": "object",
+        "title": "RespGetOptionsRfq",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "example": "200"
+          },
+          "message": {
+            "type": "string"
+          },
+          "rfq": {
+            "$ref": "#/components/schemas/OptionsRfq",
+            "nullable": true
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "RespGetOptionsRfqs": {
+        "type": "object",
+        "title": "RespGetOptionsRfqs",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "example": "200"
+          },
+          "message": {
+            "type": "string"
+          },
+          "rfqs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionsRfq"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "rfqs",
+          "next_cursor"
+        ]
+      },
+      "RespGetOptionsRfqHistory": {
+        "type": "object",
+        "title": "RespGetOptionsRfqHistory",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "example": "200"
+          },
+          "message": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionsRfqHistoryEntry"
+            }
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "entries",
+          "next_cursor"
         ]
       }
     }

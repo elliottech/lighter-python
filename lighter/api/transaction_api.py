@@ -2459,8 +2459,8 @@ class TransactionApi:
         self,
         by: StrictStr,
         value: StrictStr,
-        authorization: Optional[StrictStr] = None,
-        auth: Optional[StrictStr] = None,
+        authorization: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        auth: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -2482,6 +2482,10 @@ class TransactionApi:
         :type by: str
         :param value: (required)
         :type value: str
+        :param authorization:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type authorization: str
+        :param auth:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type auth: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -2534,8 +2538,8 @@ class TransactionApi:
         self,
         by: StrictStr,
         value: StrictStr,
-        authorization: Optional[StrictStr] = None,
-        auth: Optional[StrictStr] = None,
+        authorization: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        auth: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -2557,6 +2561,10 @@ class TransactionApi:
         :type by: str
         :param value: (required)
         :type value: str
+        :param authorization:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type authorization: str
+        :param auth:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type auth: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -2609,8 +2617,8 @@ class TransactionApi:
         self,
         by: StrictStr,
         value: StrictStr,
-        authorization: Optional[StrictStr] = None,
-        auth: Optional[StrictStr] = None,
+        authorization: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        auth: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -2632,6 +2640,10 @@ class TransactionApi:
         :type by: str
         :param value: (required)
         :type value: str
+        :param authorization:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type authorization: str
+        :param auth:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type auth: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -2680,12 +2692,12 @@ class TransactionApi:
         self,
         by,
         value,
-        authorization=None,
-        auth=None,
-        _request_auth=None,
-        _content_type=None,
-        _headers=None,
-        _host_index=0,
+        authorization,
+        auth,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
     ) -> RequestSerialized:
 
         _host = None
@@ -2711,8 +2723,9 @@ class TransactionApi:
             _query_params.append(('value', value))
             
         if auth is not None:
+            
             _query_params.append(('auth', auth))
-
+            
         # process the header parameters
         if authorization is not None:
             _header_params['authorization'] = authorization

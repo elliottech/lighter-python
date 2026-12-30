@@ -45,7 +45,6 @@ class OptionsApi:
         self.api_client = api_client
 
 
-    @validate_call
     async def options_expiries(
         self,
         symbol: Optional[StrictStr] = None,
@@ -133,7 +132,6 @@ class OptionsApi:
         ).data
 
 
-    @validate_call
     async def options_expiries_with_http_info(
         self,
         symbol: Optional[StrictStr] = None,
@@ -221,7 +219,6 @@ class OptionsApi:
         )
 
 
-    @validate_call
     async def options_expiries_without_preload_content(
         self,
         symbol: Optional[StrictStr] = None,
@@ -393,7 +390,1001 @@ class OptionsApi:
 
 
 
-    @validate_call
+    async def options_rfq(
+        self,
+        account_index: Annotated[int, Field(strict=True, ge=0)],
+        rfq_index: Annotated[Optional[StrictInt], Field(description=" omitted: the account's active RFQ")] = None,
+        authorization: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        auth: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RespGetOptionsRfq:
+        """optionsRfq
+
+        Get one native options RFQ (tx types 64-66), or the account's active one when rfq_index is omitted (rfq is null when it has none). The requester sees every live quote on its RFQ. A directed RFQ is seen by its recipient only, whitelisted or not; an open RFQ by the whitelisted makers. Both see only their own quotes; to anyone else the RFQ reads as not active (22109). Quotes are package totals in 1e-6 USDC, best first, expired quotes left out. Identities are hidden: account_index is only shown to its own account. An rfq_index that is not active gets 22109.
+
+        :param account_index: (required)
+        :type account_index: int
+        :param rfq_index:  omitted: the account's active RFQ
+        :type rfq_index: int
+        :param authorization:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type authorization: str
+        :param auth:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type auth: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._options_rfq_serialize(
+            account_index=account_index,
+            rfq_index=rfq_index,
+            authorization=authorization,
+            auth=auth,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "RespGetOptionsRfq",
+            '400': "ResultCode",
+        }
+        response_data = await self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        await response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    async def options_rfq_with_http_info(
+        self,
+        account_index: Annotated[int, Field(strict=True, ge=0)],
+        rfq_index: Annotated[Optional[StrictInt], Field(description=" omitted: the account's active RFQ")] = None,
+        authorization: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        auth: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[RespGetOptionsRfq]:
+        """optionsRfq
+
+        Get one native options RFQ (tx types 64-66), or the account's active one when rfq_index is omitted (rfq is null when it has none). The requester sees every live quote on its RFQ. A directed RFQ is seen by its recipient only, whitelisted or not; an open RFQ by the whitelisted makers. Both see only their own quotes; to anyone else the RFQ reads as not active (22109). Quotes are package totals in 1e-6 USDC, best first, expired quotes left out. Identities are hidden: account_index is only shown to its own account. An rfq_index that is not active gets 22109.
+
+        :param account_index: (required)
+        :type account_index: int
+        :param rfq_index:  omitted: the account's active RFQ
+        :type rfq_index: int
+        :param authorization:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type authorization: str
+        :param auth:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type auth: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._options_rfq_serialize(
+            account_index=account_index,
+            rfq_index=rfq_index,
+            authorization=authorization,
+            auth=auth,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "RespGetOptionsRfq",
+            '400': "ResultCode",
+        }
+        response_data = await self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        await response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    async def options_rfq_without_preload_content(
+        self,
+        account_index: Annotated[int, Field(strict=True, ge=0)],
+        rfq_index: Annotated[Optional[StrictInt], Field(description=" omitted: the account's active RFQ")] = None,
+        authorization: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        auth: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """optionsRfq
+
+        Get one native options RFQ (tx types 64-66), or the account's active one when rfq_index is omitted (rfq is null when it has none). The requester sees every live quote on its RFQ. A directed RFQ is seen by its recipient only, whitelisted or not; an open RFQ by the whitelisted makers. Both see only their own quotes; to anyone else the RFQ reads as not active (22109). Quotes are package totals in 1e-6 USDC, best first, expired quotes left out. Identities are hidden: account_index is only shown to its own account. An rfq_index that is not active gets 22109.
+
+        :param account_index: (required)
+        :type account_index: int
+        :param rfq_index:  omitted: the account's active RFQ
+        :type rfq_index: int
+        :param authorization:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type authorization: str
+        :param auth:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type auth: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._options_rfq_serialize(
+            account_index=account_index,
+            rfq_index=rfq_index,
+            authorization=authorization,
+            auth=auth,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "RespGetOptionsRfq",
+            '400': "ResultCode",
+        }
+        response_data = await self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _options_rfq_serialize(
+        self,
+        account_index,
+        rfq_index,
+        authorization,
+        auth,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[str, Union[str, bytes]] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        # process the query parameters
+        if account_index is not None:
+            
+            _query_params.append(('account_index', account_index))
+            
+        if rfq_index is not None:
+            
+            _query_params.append(('rfq_index', rfq_index))
+            
+        if auth is not None:
+            
+            _query_params.append(('auth', auth))
+            
+        # process the header parameters
+        if authorization is not None:
+            _header_params['authorization'] = authorization
+        # process the form parameters
+        # process the body parameter
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/optionsRfq',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    async def options_rfq_history(
+        self,
+        account_index: Annotated[int, Field(strict=True, ge=0)],
+        cursor: Optional[StrictStr] = None,
+        limit: Optional[Annotated[int, Field(le=100, strict=True, ge=1)]] = None,
+        authorization: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        auth: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RespGetOptionsRfqHistory:
+        """optionsRfqHistory
+
+        Get the account's native options RFQ requests, cancels and executions, newest first (kept 90 days). An execution's result is executed, quote_cancelled (the quote was removed, the RFQ stays open, nothing traded) or rfq_cancelled (the RFQ was cleared, nothing traded); a failed transaction has status failed and no execution. cursor is the next_cursor of the previous page.
+
+        :param account_index: (required)
+        :type account_index: int
+        :param cursor:
+        :type cursor: str
+        :param limit:
+        :type limit: int
+        :param authorization:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type authorization: str
+        :param auth:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type auth: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._options_rfq_history_serialize(
+            account_index=account_index,
+            cursor=cursor,
+            limit=limit,
+            authorization=authorization,
+            auth=auth,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "RespGetOptionsRfqHistory",
+            '400': "ResultCode",
+        }
+        response_data = await self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        await response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    async def options_rfq_history_with_http_info(
+        self,
+        account_index: Annotated[int, Field(strict=True, ge=0)],
+        cursor: Optional[StrictStr] = None,
+        limit: Optional[Annotated[int, Field(le=100, strict=True, ge=1)]] = None,
+        authorization: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        auth: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[RespGetOptionsRfqHistory]:
+        """optionsRfqHistory
+
+        Get the account's native options RFQ requests, cancels and executions, newest first (kept 90 days). An execution's result is executed, quote_cancelled (the quote was removed, the RFQ stays open, nothing traded) or rfq_cancelled (the RFQ was cleared, nothing traded); a failed transaction has status failed and no execution. cursor is the next_cursor of the previous page.
+
+        :param account_index: (required)
+        :type account_index: int
+        :param cursor:
+        :type cursor: str
+        :param limit:
+        :type limit: int
+        :param authorization:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type authorization: str
+        :param auth:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type auth: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._options_rfq_history_serialize(
+            account_index=account_index,
+            cursor=cursor,
+            limit=limit,
+            authorization=authorization,
+            auth=auth,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "RespGetOptionsRfqHistory",
+            '400': "ResultCode",
+        }
+        response_data = await self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        await response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    async def options_rfq_history_without_preload_content(
+        self,
+        account_index: Annotated[int, Field(strict=True, ge=0)],
+        cursor: Optional[StrictStr] = None,
+        limit: Optional[Annotated[int, Field(le=100, strict=True, ge=1)]] = None,
+        authorization: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        auth: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """optionsRfqHistory
+
+        Get the account's native options RFQ requests, cancels and executions, newest first (kept 90 days). An execution's result is executed, quote_cancelled (the quote was removed, the RFQ stays open, nothing traded) or rfq_cancelled (the RFQ was cleared, nothing traded); a failed transaction has status failed and no execution. cursor is the next_cursor of the previous page.
+
+        :param account_index: (required)
+        :type account_index: int
+        :param cursor:
+        :type cursor: str
+        :param limit:
+        :type limit: int
+        :param authorization:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type authorization: str
+        :param auth:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type auth: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._options_rfq_history_serialize(
+            account_index=account_index,
+            cursor=cursor,
+            limit=limit,
+            authorization=authorization,
+            auth=auth,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "RespGetOptionsRfqHistory",
+            '400': "ResultCode",
+        }
+        response_data = await self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _options_rfq_history_serialize(
+        self,
+        account_index,
+        cursor,
+        limit,
+        authorization,
+        auth,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[str, Union[str, bytes]] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        # process the query parameters
+        if account_index is not None:
+            
+            _query_params.append(('account_index', account_index))
+            
+        if cursor is not None:
+            
+            _query_params.append(('cursor', cursor))
+            
+        if limit is not None:
+            
+            _query_params.append(('limit', limit))
+            
+        if auth is not None:
+            
+            _query_params.append(('auth', auth))
+            
+        # process the header parameters
+        if authorization is not None:
+            _header_params['authorization'] = authorization
+        # process the form parameters
+        # process the body parameter
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/optionsRfqHistory',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
+    async def options_rfqs(
+        self,
+        account_index: Annotated[int, Field(strict=True, ge=0)],
+        system_asset_index: Optional[StrictInt] = None,
+        symbol: Optional[StrictStr] = None,
+        cursor: Optional[StrictStr] = None,
+        limit: Optional[Annotated[int, Field(le=100, strict=True, ge=1)]] = None,
+        authorization: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        auth: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RespGetOptionsRfqs:
+        """optionsRfqs
+
+        Get the native options RFQs the account may see, newest first: its own, the RFQs directed to it, and, for a whitelisted maker, the open ones. An account that is not a maker gets 200 with its own and the RFQs directed to it. Each RFQ shows only the account's own quotes, except on its own RFQ. Filter by system_asset_index or symbol; cursor is the next_cursor of the previous page, empty on the last.
+
+        :param account_index: (required)
+        :type account_index: int
+        :param system_asset_index:
+        :type system_asset_index: int
+        :param symbol:
+        :type symbol: str
+        :param cursor:
+        :type cursor: str
+        :param limit:
+        :type limit: int
+        :param authorization:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type authorization: str
+        :param auth:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type auth: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._options_rfqs_serialize(
+            account_index=account_index,
+            system_asset_index=system_asset_index,
+            symbol=symbol,
+            cursor=cursor,
+            limit=limit,
+            authorization=authorization,
+            auth=auth,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "RespGetOptionsRfqs",
+            '400': "ResultCode",
+        }
+        response_data = await self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        await response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+
+    async def options_rfqs_with_http_info(
+        self,
+        account_index: Annotated[int, Field(strict=True, ge=0)],
+        system_asset_index: Optional[StrictInt] = None,
+        symbol: Optional[StrictStr] = None,
+        cursor: Optional[StrictStr] = None,
+        limit: Optional[Annotated[int, Field(le=100, strict=True, ge=1)]] = None,
+        authorization: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        auth: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> ApiResponse[RespGetOptionsRfqs]:
+        """optionsRfqs
+
+        Get the native options RFQs the account may see, newest first: its own, the RFQs directed to it, and, for a whitelisted maker, the open ones. An account that is not a maker gets 200 with its own and the RFQs directed to it. Each RFQ shows only the account's own quotes, except on its own RFQ. Filter by system_asset_index or symbol; cursor is the next_cursor of the previous page, empty on the last.
+
+        :param account_index: (required)
+        :type account_index: int
+        :param system_asset_index:
+        :type system_asset_index: int
+        :param symbol:
+        :type symbol: str
+        :param cursor:
+        :type cursor: str
+        :param limit:
+        :type limit: int
+        :param authorization:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type authorization: str
+        :param auth:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type auth: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._options_rfqs_serialize(
+            account_index=account_index,
+            system_asset_index=system_asset_index,
+            symbol=symbol,
+            cursor=cursor,
+            limit=limit,
+            authorization=authorization,
+            auth=auth,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "RespGetOptionsRfqs",
+            '400': "ResultCode",
+        }
+        response_data = await self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        await response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        )
+
+
+    async def options_rfqs_without_preload_content(
+        self,
+        account_index: Annotated[int, Field(strict=True, ge=0)],
+        system_asset_index: Optional[StrictInt] = None,
+        symbol: Optional[StrictStr] = None,
+        cursor: Optional[StrictStr] = None,
+        limit: Optional[Annotated[int, Field(le=100, strict=True, ge=1)]] = None,
+        authorization: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        auth: Annotated[Optional[StrictStr], Field(description=" made for client libraries, if you are using postman or curl, you can pass it in the header")] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RESTResponseType:
+        """optionsRfqs
+
+        Get the native options RFQs the account may see, newest first: its own, the RFQs directed to it, and, for a whitelisted maker, the open ones. An account that is not a maker gets 200 with its own and the RFQs directed to it. Each RFQ shows only the account's own quotes, except on its own RFQ. Filter by system_asset_index or symbol; cursor is the next_cursor of the previous page, empty on the last.
+
+        :param account_index: (required)
+        :type account_index: int
+        :param system_asset_index:
+        :type system_asset_index: int
+        :param symbol:
+        :type symbol: str
+        :param cursor:
+        :type cursor: str
+        :param limit:
+        :type limit: int
+        :param authorization:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type authorization: str
+        :param auth:  made for client libraries, if you are using postman or curl, you can pass it in the header
+        :type auth: str
+        :param _request_timeout: timeout setting for this request. If one
+                                 number provided, it will be total request
+                                 timeout. It can also be a pair (tuple) of
+                                 (connection, read) timeouts.
+        :type _request_timeout: int, tuple(int, int), optional
+        :param _request_auth: set to override the auth_settings for an a single
+                              request; this effectively ignores the
+                              authentication in the spec for a single request.
+        :type _request_auth: dict, optional
+        :param _content_type: force content-type for the request.
+        :type _content_type: str, Optional
+        :param _headers: set to override the headers for a single
+                         request; this effectively ignores the headers
+                         in the spec for a single request.
+        :type _headers: dict, optional
+        :param _host_index: set to override the host_index for a single
+                            request; this effectively ignores the host_index
+                            in the spec for a single request.
+        :type _host_index: int, optional
+        :return: Returns the result object.
+        """ # noqa: E501
+
+        _param = self._options_rfqs_serialize(
+            account_index=account_index,
+            system_asset_index=system_asset_index,
+            symbol=symbol,
+            cursor=cursor,
+            limit=limit,
+            authorization=authorization,
+            auth=auth,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "RespGetOptionsRfqs",
+            '400': "ResultCode",
+        }
+        response_data = await self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout
+        )
+        return response_data.response
+
+
+    def _options_rfqs_serialize(
+        self,
+        account_index,
+        system_asset_index,
+        symbol,
+        cursor,
+        limit,
+        authorization,
+        auth,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+
+        _host = None
+
+        _collection_formats: Dict[str, str] = {
+        }
+
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[str, Union[str, bytes]] = {}
+        _body_params: Optional[bytes] = None
+
+        # process the path parameters
+        # process the query parameters
+        if account_index is not None:
+            
+            _query_params.append(('account_index', account_index))
+            
+        if system_asset_index is not None:
+            
+            _query_params.append(('system_asset_index', system_asset_index))
+            
+        if symbol is not None:
+            
+            _query_params.append(('symbol', symbol))
+            
+        if cursor is not None:
+            
+            _query_params.append(('cursor', cursor))
+            
+        if limit is not None:
+            
+            _query_params.append(('limit', limit))
+            
+        if auth is not None:
+            
+            _query_params.append(('auth', auth))
+            
+        # process the header parameters
+        if authorization is not None:
+            _header_params['authorization'] = authorization
+        # process the form parameters
+        # process the body parameter
+
+
+        # set the HTTP header `Accept`
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(
+                [
+                    'application/json'
+                ]
+            )
+
+
+        # authentication setting
+        _auth_settings: List[str] = [
+        ]
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/optionsRfqs',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth
+        )
+
+
+
+
     async def options_underlyings(
         self,
         symbol: Optional[StrictStr] = None,
@@ -461,7 +1452,6 @@ class OptionsApi:
         ).data
 
 
-    @validate_call
     async def options_underlyings_with_http_info(
         self,
         symbol: Optional[StrictStr] = None,
@@ -529,7 +1519,6 @@ class OptionsApi:
         )
 
 
-    @validate_call
     async def options_underlyings_without_preload_content(
         self,
         symbol: Optional[StrictStr] = None,
@@ -656,7 +1645,6 @@ class OptionsApi:
 
 
 
-    @validate_call
     async def portfolio_scenarios(
         self,
         account_index: StrictInt,
@@ -724,7 +1712,6 @@ class OptionsApi:
         ).data
 
 
-    @validate_call
     async def portfolio_scenarios_with_http_info(
         self,
         account_index: StrictInt,
@@ -792,7 +1779,6 @@ class OptionsApi:
         )
 
 
-    @validate_call
     async def portfolio_scenarios_without_preload_content(
         self,
         account_index: StrictInt,
@@ -919,7 +1905,6 @@ class OptionsApi:
 
 
 
-    @validate_call
     async def trading_mode_preview(
         self,
         account_index: StrictInt,
@@ -991,7 +1976,6 @@ class OptionsApi:
         ).data
 
 
-    @validate_call
     async def trading_mode_preview_with_http_info(
         self,
         account_index: StrictInt,
@@ -1063,7 +2047,6 @@ class OptionsApi:
         )
 
 
-    @validate_call
     async def trading_mode_preview_without_preload_content(
         self,
         account_index: StrictInt,
@@ -1194,324 +2177,6 @@ class OptionsApi:
             collection_formats=_collection_formats,
             _host=_host,
             _request_auth=_request_auth
-        )
-
-
-    @validate_call
-    async def options_rfq(
-        self,
-        account_index: Annotated[int, Field(strict=True, ge=0)],
-        rfq_index: Optional[StrictInt] = None,
-        authorization: Optional[StrictStr] = None,
-        auth: Optional[StrictStr] = None,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> RespGetOptionsRfq:
-        """optionsRfq
-
-        Get one native options RFQ (tx types 64-66), or the account's active one when rfq_index is omitted.
-        """  # noqa: E501
-
-        _param = self._options_rfq_serialize(
-            account_index=account_index,
-            rfq_index=rfq_index,
-            authorization=authorization,
-            auth=auth,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index,
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '200': "RespGetOptionsRfq",
-            '400': "ResultCode",
-        }
-        response_data = await self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout,
-        )
-        await response_data.read()
-        return self.api_client.response_deserialize(
-            response_data=response_data,
-            response_types_map=_response_types_map,
-        ).data
-
-    def _options_rfq_serialize(
-        self,
-        account_index,
-        rfq_index,
-        authorization,
-        auth,
-        _request_auth,
-        _content_type,
-        _headers,
-        _host_index,
-    ) -> RequestSerialized:
-        _host = None
-        _collection_formats: Dict[str, str] = {}
-        _path_params: Dict[str, str] = {}
-        _query_params: List[Tuple[str, str]] = []
-        _header_params: Dict[str, Optional[str]] = _headers or {}
-        _form_params: List[Tuple[str, str]] = []
-        _files: Dict[str, Union[str, bytes]] = {}
-        _body_params: Optional[bytes] = None
-
-        if account_index is not None:
-            _query_params.append(('account_index', account_index))
-        if rfq_index is not None:
-            _query_params.append(('rfq_index', rfq_index))
-        if auth is not None:
-            _query_params.append(('auth', auth))
-        if authorization is not None:
-            _header_params['authorization'] = authorization
-
-        if 'Accept' not in _header_params:
-            _header_params['Accept'] = self.api_client.select_header_accept(['application/json'])
-
-        _auth_settings: List[str] = []
-
-        return self.api_client.param_serialize(
-            method='GET',
-            resource_path='/api/v1/optionsRfq',
-            path_params=_path_params,
-            query_params=_query_params,
-            header_params=_header_params,
-            body=_body_params,
-            post_params=_form_params,
-            files=_files,
-            auth_settings=_auth_settings,
-            collection_formats=_collection_formats,
-            _host=_host,
-            _request_auth=_request_auth,
-        )
-
-    @validate_call
-    async def options_rfqs(
-        self,
-        account_index: Annotated[int, Field(strict=True, ge=0)],
-        system_asset_index: Optional[StrictInt] = None,
-        symbol: Optional[StrictStr] = None,
-        cursor: Optional[StrictStr] = None,
-        limit: Optional[Annotated[int, Field(le=100, strict=True, ge=1)]] = None,
-        authorization: Optional[StrictStr] = None,
-        auth: Optional[StrictStr] = None,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> RespGetOptionsRfqs:
-        """optionsRfqs
-
-        Get the native options RFQs the account may see, newest first.
-        """  # noqa: E501
-
-        _param = self._options_rfqs_serialize(
-            account_index=account_index,
-            system_asset_index=system_asset_index,
-            symbol=symbol,
-            cursor=cursor,
-            limit=limit,
-            authorization=authorization,
-            auth=auth,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index,
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '200': "RespGetOptionsRfqs",
-            '400': "ResultCode",
-        }
-        response_data = await self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout,
-        )
-        await response_data.read()
-        return self.api_client.response_deserialize(
-            response_data=response_data,
-            response_types_map=_response_types_map,
-        ).data
-
-    def _options_rfqs_serialize(
-        self,
-        account_index,
-        system_asset_index,
-        symbol,
-        cursor,
-        limit,
-        authorization,
-        auth,
-        _request_auth,
-        _content_type,
-        _headers,
-        _host_index,
-    ) -> RequestSerialized:
-        _host = None
-        _collection_formats: Dict[str, str] = {}
-        _path_params: Dict[str, str] = {}
-        _query_params: List[Tuple[str, str]] = []
-        _header_params: Dict[str, Optional[str]] = _headers or {}
-        _form_params: List[Tuple[str, str]] = []
-        _files: Dict[str, Union[str, bytes]] = {}
-        _body_params: Optional[bytes] = None
-
-        if account_index is not None:
-            _query_params.append(('account_index', account_index))
-        if system_asset_index is not None:
-            _query_params.append(('system_asset_index', system_asset_index))
-        if symbol is not None:
-            _query_params.append(('symbol', symbol))
-        if cursor is not None:
-            _query_params.append(('cursor', cursor))
-        if limit is not None:
-            _query_params.append(('limit', limit))
-        if auth is not None:
-            _query_params.append(('auth', auth))
-        if authorization is not None:
-            _header_params['authorization'] = authorization
-
-        if 'Accept' not in _header_params:
-            _header_params['Accept'] = self.api_client.select_header_accept(['application/json'])
-
-        _auth_settings: List[str] = []
-
-        return self.api_client.param_serialize(
-            method='GET',
-            resource_path='/api/v1/optionsRfqs',
-            path_params=_path_params,
-            query_params=_query_params,
-            header_params=_header_params,
-            body=_body_params,
-            post_params=_form_params,
-            files=_files,
-            auth_settings=_auth_settings,
-            collection_formats=_collection_formats,
-            _host=_host,
-            _request_auth=_request_auth,
-        )
-
-    @validate_call
-    async def options_rfq_history(
-        self,
-        account_index: Annotated[int, Field(strict=True, ge=0)],
-        cursor: Optional[StrictStr] = None,
-        limit: Optional[Annotated[int, Field(le=100, strict=True, ge=1)]] = None,
-        authorization: Optional[StrictStr] = None,
-        auth: Optional[StrictStr] = None,
-        _request_timeout: Union[
-            None,
-            Annotated[StrictFloat, Field(gt=0)],
-            Tuple[
-                Annotated[StrictFloat, Field(gt=0)],
-                Annotated[StrictFloat, Field(gt=0)]
-            ]
-        ] = None,
-        _request_auth: Optional[Dict[StrictStr, Any]] = None,
-        _content_type: Optional[StrictStr] = None,
-        _headers: Optional[Dict[StrictStr, Any]] = None,
-        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
-    ) -> RespGetOptionsRfqHistory:
-        """optionsRfqHistory
-
-        Get the account's native options RFQ requests, cancels and executions, newest first.
-        """  # noqa: E501
-
-        _param = self._options_rfq_history_serialize(
-            account_index=account_index,
-            cursor=cursor,
-            limit=limit,
-            authorization=authorization,
-            auth=auth,
-            _request_auth=_request_auth,
-            _content_type=_content_type,
-            _headers=_headers,
-            _host_index=_host_index,
-        )
-
-        _response_types_map: Dict[str, Optional[str]] = {
-            '200': "RespGetOptionsRfqHistory",
-            '400': "ResultCode",
-        }
-        response_data = await self.api_client.call_api(
-            *_param,
-            _request_timeout=_request_timeout,
-        )
-        await response_data.read()
-        return self.api_client.response_deserialize(
-            response_data=response_data,
-            response_types_map=_response_types_map,
-        ).data
-
-    def _options_rfq_history_serialize(
-        self,
-        account_index,
-        cursor,
-        limit,
-        authorization,
-        auth,
-        _request_auth,
-        _content_type,
-        _headers,
-        _host_index,
-    ) -> RequestSerialized:
-        _host = None
-        _collection_formats: Dict[str, str] = {}
-        _path_params: Dict[str, str] = {}
-        _query_params: List[Tuple[str, str]] = []
-        _header_params: Dict[str, Optional[str]] = _headers or {}
-        _form_params: List[Tuple[str, str]] = []
-        _files: Dict[str, Union[str, bytes]] = {}
-        _body_params: Optional[bytes] = None
-
-        if account_index is not None:
-            _query_params.append(('account_index', account_index))
-        if cursor is not None:
-            _query_params.append(('cursor', cursor))
-        if limit is not None:
-            _query_params.append(('limit', limit))
-        if auth is not None:
-            _query_params.append(('auth', auth))
-        if authorization is not None:
-            _header_params['authorization'] = authorization
-
-        if 'Accept' not in _header_params:
-            _header_params['Accept'] = self.api_client.select_header_accept(['application/json'])
-
-        _auth_settings: List[str] = []
-
-        return self.api_client.param_serialize(
-            method='GET',
-            resource_path='/api/v1/optionsRfqHistory',
-            path_params=_path_params,
-            query_params=_query_params,
-            header_params=_header_params,
-            body=_body_params,
-            post_params=_form_params,
-            files=_files,
-            auth_settings=_auth_settings,
-            collection_formats=_collection_formats,
-            _host=_host,
-            _request_auth=_request_auth,
         )
 
 

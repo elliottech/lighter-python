@@ -24,11 +24,10 @@ from lighter.models.options_rfq_quote import OptionsRfqQuote
 from typing import Optional, Set
 from typing_extensions import Self
 
-
 class OptionsRfq(BaseModel):
     """
     OptionsRfq
-    """  # noqa: E501
+    """ # noqa: E501
     rfq_index: StrictInt
     system_asset_index: StrictInt
     symbol: StrictStr
@@ -41,19 +40,7 @@ class OptionsRfq(BaseModel):
     asks: List[OptionsRfqQuote]
     client_rfq_index: Optional[StrictInt] = None
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = [
-        "rfq_index",
-        "system_asset_index",
-        "symbol",
-        "account_index",
-        "recipient_account_index",
-        "is_own",
-        "expired_at",
-        "legs",
-        "bids",
-        "asks",
-        "client_rfq_index",
-    ]
+    __properties: ClassVar[List[str]] = ["rfq_index", "system_asset_index", "symbol", "account_index", "recipient_account_index", "is_own", "expired_at", "legs", "bids", "asks", "client_rfq_index"]
 
     model_config = ConfigDict(
         populate_by_name=True,
@@ -61,12 +48,14 @@ class OptionsRfq(BaseModel):
         protected_namespaces=(),
     )
 
+
     def to_str(self) -> str:
         """Returns the string representation of the model using alias"""
         return pprint.pformat(self.model_dump(by_alias=True))
 
     def to_json(self) -> str:
         """Returns the JSON representation of the model using alias"""
+        # TODO: pydantic v2: use .model_dump_json(by_alias=True, exclude_unset=True) instead
         return json.dumps(self.to_dict())
 
     @classmethod
@@ -75,21 +64,66 @@ class OptionsRfq(BaseModel):
         return cls.from_dict(json.loads(json_str))
 
     def to_dict(self) -> Dict[str, Any]:
-        excluded_fields: Set[str] = set(["additional_properties"])
+        """Return the dictionary representation of the model using alias.
+
+        This has the following differences from calling pydantic's
+        `self.model_dump(by_alias=True)`:
+
+        * `None` is only added to the output dict for nullable fields that
+          were set at model initialization. Other fields with value `None`
+          are ignored.
+        * Fields in `self.additional_properties` are added to the output dict.
+        """
+        excluded_fields: Set[str] = set([
+            "additional_properties",
+        ])
+
         _dict = self.model_dump(
             by_alias=True,
             exclude=excluded_fields,
             exclude_none=True,
         )
+        # override the default output from pydantic by calling `to_dict()` of each item in legs (list)
+        _items = []
         if self.legs:
-            _dict["legs"] = [_item.to_dict() for _item in self.legs if _item]
+            for _item in self.legs:
+                if _item:
+                    _items.append(_item.to_dict())
+            _dict['legs'] = _items
+        # override the default output from pydantic by calling `to_dict()` of each item in bids (list)
+        _items = []
         if self.bids:
-            _dict["bids"] = [_item.to_dict() for _item in self.bids if _item]
+            for _item in self.bids:
+                if _item:
+                    _items.append(_item.to_dict())
+            _dict['bids'] = _items
+        # override the default output from pydantic by calling `to_dict()` of each item in asks (list)
+        _items = []
         if self.asks:
-            _dict["asks"] = [_item.to_dict() for _item in self.asks if _item]
+            for _item in self.asks:
+                if _item:
+                    _items.append(_item.to_dict())
+            _dict['asks'] = _items
+        # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
+
+        # set to None if account_index (nullable) is None
+        # and model_fields_set contains the field
+        if self.account_index is None and "account_index" in self.model_fields_set:
+            _dict['account_index'] = None
+
+        # set to None if recipient_account_index (nullable) is None
+        # and model_fields_set contains the field
+        if self.recipient_account_index is None and "recipient_account_index" in self.model_fields_set:
+            _dict['recipient_account_index'] = None
+
+        # set to None if client_rfq_index (nullable) is None
+        # and model_fields_set contains the field
+        if self.client_rfq_index is None and "client_rfq_index" in self.model_fields_set:
+            _dict['client_rfq_index'] = None
+
         return _dict
 
     @classmethod
@@ -109,13 +143,16 @@ class OptionsRfq(BaseModel):
             "recipient_account_index": obj.get("recipient_account_index"),
             "is_own": obj.get("is_own"),
             "expired_at": obj.get("expired_at"),
-            "legs": [OptionsRfqLeg.from_dict(_item) for _item in obj["legs"]] if obj.get("legs") is not None else [],
-            "bids": [OptionsRfqQuote.from_dict(_item) for _item in obj["bids"]] if obj.get("bids") is not None else [],
-            "asks": [OptionsRfqQuote.from_dict(_item) for _item in obj["asks"]] if obj.get("asks") is not None else [],
-            "client_rfq_index": obj.get("client_rfq_index"),
+            "legs": [OptionsRfqLeg.from_dict(_item) for _item in obj["legs"]] if obj.get("legs") is not None else None,
+            "bids": [OptionsRfqQuote.from_dict(_item) for _item in obj["bids"]] if obj.get("bids") is not None else None,
+            "asks": [OptionsRfqQuote.from_dict(_item) for _item in obj["asks"]] if obj.get("asks") is not None else None,
+            "client_rfq_index": obj.get("client_rfq_index")
         })
+        # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:
                 _obj.additional_properties[_key] = obj.get(_key)
 
         return _obj
+
+
