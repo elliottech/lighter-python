@@ -1,5 +1,4 @@
 import asyncio
-import os
 import time
 import lighter
 from examples.utils import default_example_setup
@@ -8,9 +7,9 @@ SYMBOL = "ETH"
 SIZE = 0.1
 RFQ_TTL_MS = 2 * 60 * 1000  # 2 minutes (max lifetime is 5 minutes; pass 0 for default max)
 # Set to a maker's account_index for a directed RFQ, or None for an open RFQ (visible to whitelisted makers).
-# Directed RFQs require L1 signing via ETH_PRIVATE_KEY.
+# Directed RFQs require L1 signing via ETH_PRIVATE_KEY (leave None for open RFQs).
 RECIPIENT_ACCOUNT_INDEX = None
-ETH_PRIVATE_KEY = os.getenv("ETH_PRIVATE_KEY")
+ETH_PRIVATE_KEY = None
 # Set to True to execute against the best live ask if a maker quotes the RFQ
 EXECUTE_IF_QUOTED = False
 
