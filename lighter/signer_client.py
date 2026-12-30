@@ -1031,6 +1031,7 @@ class SignerClient:
             spot_leg: Optional[Union[RFQLegReq, Dict[str, Any]]] = None,
             recipient_account_index: Optional[int] = None,
             rfq_expired_at: int = 0,
+            eth_private_key: Optional[str] = None,
             skip_nonce: int = SKIP_NONCE_OFF,
             nonce: int = DEFAULT_NONCE,
             api_key_index: int = DEFAULT_API_KEY_INDEX,
@@ -1038,6 +1039,9 @@ class SignerClient:
         opt_legs = list(option_legs) if option_legs else []
         if len(opt_legs) > self.RFQ_MAX_OPTIONS_LEGS:
             return None, None, None, f"too many option legs: {len(opt_legs)} (max {self.RFQ_MAX_OPTIONS_LEGS})"
+        is_directed = recipient_account_index is not None and recipient_account_index != self.NIL_ACCOUNT_INDEX
+        if is_directed and not eth_private_key:
+            return None, None, None, "eth_private_key is required for directed RFQs"
         option_array = (RFQLegReq * self.RFQ_MAX_OPTIONS_LEGS)()
         for i, leg in enumerate(opt_legs):
             option_array[i] = _to_rfq_leg(leg)
@@ -1050,11 +1054,14 @@ class SignerClient:
             SpotLeg=_to_rfq_leg(spot_leg) if spot_leg is not None else RFQLegReq(),
             OptionLegCount=len(opt_legs),
             OptionLegs=option_array,
-            HasRecipient=1 if recipient_account_index is not None else 0,
-            RecipientAccountIndex=recipient_account_index if recipient_account_index is not None else 0,
+            HasRecipient=1 if is_directed else 0,
+            RecipientAccountIndex=recipient_account_index if is_directed else 0,
             RFQExpiredAt=rfq_expired_at,
         )
-        return self.__decode_tx_info(self.signer.SignSetRFQ(ctypes.byref(req), skip_nonce, nonce, api_key_index, self.account_index))
+        res = self.signer.SignSetRFQ(ctypes.byref(req), skip_nonce, nonce, api_key_index, self.account_index)
+        if is_directed:
+            return self.__decode_and_sign_tx_info(eth_private_key, res)
+        return self.__decode_tx_info(res)
 
     def sign_set_rfq_quote(
             self,
@@ -1918,6 +1925,7 @@ class SignerClient:
             spot_leg: Optional[Union[RFQLegReq, Dict[str, Any]]] = None,
             recipient_account_index: Optional[int] = None,
             rfq_expired_at: int = 0,
+            eth_private_key: Optional[str] = None,
             skip_nonce: int = SKIP_NONCE_OFF,
             nonce: int = DEFAULT_NONCE,
             api_key_index: int = DEFAULT_API_KEY_INDEX,
@@ -1929,6 +1937,7 @@ class SignerClient:
             spot_leg=spot_leg,
             recipient_account_index=recipient_account_index,
             rfq_expired_at=rfq_expired_at,
+            eth_private_key=eth_private_key,
             skip_nonce=skip_nonce,
             nonce=nonce,
             api_key_index=api_key_index,
