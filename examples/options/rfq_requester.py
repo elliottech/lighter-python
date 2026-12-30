@@ -11,7 +11,7 @@ RFQ_TTL_MS = 2 * 60 * 1000  # 2 minutes (max lifetime is 5 minutes; pass 0 for d
 RECIPIENT_ACCOUNT_INDEX = None
 ETH_PRIVATE_KEY = None
 # Set to True to execute against the best live ask if a maker quotes the RFQ
-EXECUTE_IF_QUOTED = False
+EXECUTE_IF_QUOTED = True
 
 
 async def main():
