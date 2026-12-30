@@ -12,7 +12,7 @@ when the script stops.
 """
 
 import asyncio
-from typing import Optional
+from typing import Any, Dict, Optional
 
 from examples.strategies.common import (
     PER_SLICE_SLIPPAGE_PCT,
@@ -40,6 +40,8 @@ MAX_DISTANCE_PCT = 0.0  # rest this far behind the best bid/ask, 0 = at the top 
 MAX_INDEX_DISTANCE_PCT: Optional[float] = None  # extra cap on the distance past the index price
 REPRICE_INTERVAL_S = 5.0
 REDUCE_ONLY = False
+# optional price trigger before starting, e.g. {"market_id": 0, "source": "index", "operator": "below", "threshold": 2000.0}
+TRIGGER: Optional[Dict[str, Any]] = None
 
 
 def bounded_price(s, reference: Optional[float], percent: float, is_short: bool) -> Optional[float]:
@@ -76,7 +78,7 @@ async def submit_remaining(s) -> bool:
 
 
 async def main():
-    s = await start(MARKET_ID, IS_ASK, STRATEGY_CHASE, REDUCE_ONLY)
+    s = await start(MARKET_ID, IS_ASK, STRATEGY_CHASE, REDUCE_ONLY, trigger=TRIGGER)
     try:
         while s.filled_base < TOTAL_SIZE:
             order = next(iter(s.working.values()), None)

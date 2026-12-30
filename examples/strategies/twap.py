@@ -25,7 +25,7 @@ is not retried.
 import asyncio
 import random
 import time
-from typing import List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from examples.strategies.common import (
     STRATEGY_TWAP,
@@ -57,9 +57,12 @@ MAX_INDEX_DISTANCE_PCT: Optional[float] = None  # extra cap on the distance past
 MIN_PRICE: Optional[float] = None  # never sell below
 MAX_PRICE: Optional[float] = None  # never buy above
 REDUCE_ONLY = False
+NON_BLOCKING = False  # dispatch slices concurrently without waiting for the previous slice (no final sweep)
+# optional price trigger before starting, e.g. {"market_id": 0, "source": "index", "operator": "below", "threshold": 2000.0}
+TRIGGER: Optional[Dict[str, Any]] = None
 
 # share of TOTAL_SIZE that may rest unfilled before the rest is sent as market orders
-SCHEDULE_TOLERANCE = {"passive": 0.1, "neutral": 0.05, "aggressive": 0.01}[EXECUTION_STYLE]
+SCHEDULE_TOLERANCE = 0.0 if NON_BLOCKING else {"passive": 0.1, "neutral": 0.05, "aggressive": 0.01}[EXECUTION_STYLE]
 STALE_SLICE_WINDOW_S = max(5 * 60, BASE_INTERVAL_S)  # slices later than this are skipped
 FINAL_SWEEP_RETRY_S = 10
 LIMIT_ORDER_EXPIRY_S = 28 * 24 * 60 * 60 - 1
@@ -224,11 +227,12 @@ async def regular_boundary(s, planned: float) -> None:
     if price is None:
         mark_failed(s, planned)
         return
-    # a slice too small to place takes the next ones with it
-    while not s.working and planned < min_slice_size(s, price) and s.consumed < SLICE_COUNT:
+    # a slice too small to place takes the next ones with it (blocking mode only)
+    while not NON_BLOCKING and not s.working and planned < min_slice_size(s, price) and s.consumed < SLICE_COUNT:
         planned = round_size(s, planned + s.slot_sizes[s.consumed])
         s.consumed += 1
-    await execute_slice(s, planned, price, round_size(s, SCHEDULE_TOLERANCE * TOTAL_SIZE))
+    max_resting = 0.0 if NON_BLOCKING else round_size(s, SCHEDULE_TOLERANCE * TOTAL_SIZE)
+    await execute_slice(s, planned, price, max_resting)
 
 
 async def final_boundary(s, is_stale: bool) -> None:
@@ -242,7 +246,7 @@ async def final_boundary(s, is_stale: bool) -> None:
 
 
 async def main():
-    s = await start(MARKET_ID, IS_ASK, STRATEGY_TWAP, REDUCE_ONLY)
+    s = await start(MARKET_ID, IS_ASK, STRATEGY_TWAP, REDUCE_ONLY, trigger=TRIGGER)
     s.failed_base = 0.0
     s.consumed = 0
     await asyncio.sleep(2)  # let the first prices arrive
@@ -250,18 +254,27 @@ async def main():
     end_at = start_at + SLICE_COUNT * BASE_INTERVAL_S
     build_schedule(s, start_at)
     final_boundary_ran = False
+    in_flight: List[asyncio.Task[Any]] = []
     try:
         while True:
             now = time.time()
             planned, stale = consume_due_slots(s, now)
             mark_failed(s, stale)
-            if now >= end_at:
+            if now >= end_at and not NON_BLOCKING:
                 final_boundary_ran = True
                 await final_boundary(s, end_at < now - STALE_SLICE_WINDOW_S)
             elif planned > 0:
-                await regular_boundary(s, planned)
+                if NON_BLOCKING:
+                    in_flight.append(asyncio.create_task(regular_boundary(s, planned)))
+                else:
+                    await regular_boundary(s, planned)
 
-            if not s.working and (remaining(s) == 0 or final_boundary_ran):
+            schedule_done = s.consumed >= SLICE_COUNT if NON_BLOCKING else final_boundary_ran
+            if not s.working and (remaining(s) == 0 or schedule_done):
+                if in_flight:
+                    await asyncio.gather(*in_flight)
+                if NON_BLOCKING:
+                    mark_failed(s, remaining(s))
                 break
             if final_boundary_ran:
                 next_at = time.time() + FINAL_SWEEP_RETRY_S
@@ -271,6 +284,8 @@ async def main():
     except StrategyAbort as e:
         print(f"stopped: {e}")
     finally:
+        for task in in_flight:
+            task.cancel()
         await stop(s)
         print(f"filled {s.filled_base}/{TOTAL_SIZE} for {s.filled_quote:.2f} quote, failed {s.failed_base}")
 

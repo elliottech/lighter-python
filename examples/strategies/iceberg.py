@@ -17,7 +17,7 @@ Resting chunks are canceled when the script stops.
 """
 
 import asyncio
-from typing import Optional
+from typing import Any, Dict, Optional
 
 from examples.strategies.common import (
     PER_SLICE_SLIPPAGE_PCT,
@@ -46,6 +46,8 @@ MAX_RESTING_ORDERS = 2
 POST_ONLY = True
 REPRICE_INTERVAL_S = 5.0
 REDUCE_ONLY = False
+# optional price trigger before starting, e.g. {"market_id": 0, "source": "index", "operator": "below", "threshold": 2000.0}
+TRIGGER: Optional[Dict[str, Any]] = None
 
 
 def target_price(s) -> Optional[float]:
@@ -116,7 +118,7 @@ async def place_next_chunk(s, price: float) -> None:
 
 
 async def main():
-    s = await start(MARKET_ID, IS_ASK, STRATEGY_ICEBERG, REDUCE_ONLY)
+    s = await start(MARKET_ID, IS_ASK, STRATEGY_ICEBERG, REDUCE_ONLY, trigger=TRIGGER)
     try:
         while True:
             await reprice_outdated_orders(s)
