@@ -1,5 +1,6 @@
 from typing import Tuple, Optional
 import json
+import os
 from pathlib import Path
 import websockets
 import lighter
@@ -13,12 +14,14 @@ def trim_exception(e: Exception) -> str:
 
 
 def save_api_key_config(endpoint_profile, account_index, private_keys, config_file=DEFAULT_API_KEY_CONFIG):
-    with open(config_file, "w", encoding="utf-8") as f:
+    fd = os.open(config_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump({
             "endpointProfile": endpoint_profile.name,
             "accountIndex": account_index,
             "privateKeys": private_keys,
         }, f, ensure_ascii=False, indent=2)
+    os.chmod(config_file, 0o600)
 
 
 def get_api_key_config(config_file=DEFAULT_API_KEY_CONFIG):
