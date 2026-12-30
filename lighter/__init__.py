@@ -216,6 +216,12 @@ from lighter.models.options_expiry_detail import OptionsExpiryDetail
 from lighter.models.options_margin import OptionsMargin
 from lighter.models.options_market_stats import OptionsMarketStats
 from lighter.models.options_order_book_entry import OptionsOrderBookEntry
+from lighter.models.options_rfq import OptionsRfq
+from lighter.models.options_rfq_execution import OptionsRfqExecution
+from lighter.models.options_rfq_history_entry import OptionsRfqHistoryEntry
+from lighter.models.options_rfq_leg import OptionsRfqLeg
+from lighter.models.options_rfq_quote import OptionsRfqQuote
+from lighter.models.options_rfq_reason import OptionsRfqReason
 from lighter.models.options_risk_params import OptionsRiskParams
 from lighter.models.options_tick_size_step import OptionsTickSizeStep
 from lighter.models.options_underlying import OptionsUnderlying
@@ -226,6 +232,9 @@ from lighter.models.portfolio_scenario_asset import PortfolioScenarioAsset
 from lighter.models.portfolio_scenario_position import PortfolioScenarioPosition
 from lighter.models.resp_get_mmp import RespGetMMP
 from lighter.models.resp_get_options_expiries import RespGetOptionsExpiries
+from lighter.models.resp_get_options_rfq import RespGetOptionsRfq
+from lighter.models.resp_get_options_rfq_history import RespGetOptionsRfqHistory
+from lighter.models.resp_get_options_rfqs import RespGetOptionsRfqs
 from lighter.models.resp_get_options_underlyings import RespGetOptionsUnderlyings
 from lighter.models.resp_get_portfolio_scenarios import RespGetPortfolioScenarios
 from lighter.models.resp_get_trading_mode_preview import RespGetTradingModePreview

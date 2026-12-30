@@ -2459,6 +2459,8 @@ class TransactionApi:
         self,
         by: StrictStr,
         value: StrictStr,
+        authorization: Optional[StrictStr] = None,
+        auth: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -2505,6 +2507,8 @@ class TransactionApi:
         _param = self._tx_serialize(
             by=by,
             value=value,
+            authorization=authorization,
+            auth=auth,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -2530,6 +2534,8 @@ class TransactionApi:
         self,
         by: StrictStr,
         value: StrictStr,
+        authorization: Optional[StrictStr] = None,
+        auth: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -2576,6 +2582,8 @@ class TransactionApi:
         _param = self._tx_serialize(
             by=by,
             value=value,
+            authorization=authorization,
+            auth=auth,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -2601,6 +2609,8 @@ class TransactionApi:
         self,
         by: StrictStr,
         value: StrictStr,
+        authorization: Optional[StrictStr] = None,
+        auth: Optional[StrictStr] = None,
         _request_timeout: Union[
             None,
             Annotated[StrictFloat, Field(gt=0)],
@@ -2647,6 +2657,8 @@ class TransactionApi:
         _param = self._tx_serialize(
             by=by,
             value=value,
+            authorization=authorization,
+            auth=auth,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -2668,10 +2680,12 @@ class TransactionApi:
         self,
         by,
         value,
-        _request_auth,
-        _content_type,
-        _headers,
-        _host_index,
+        authorization=None,
+        auth=None,
+        _request_auth=None,
+        _content_type=None,
+        _headers=None,
+        _host_index=0,
     ) -> RequestSerialized:
 
         _host = None
@@ -2696,7 +2710,12 @@ class TransactionApi:
             
             _query_params.append(('value', value))
             
+        if auth is not None:
+            _query_params.append(('auth', auth))
+
         # process the header parameters
+        if authorization is not None:
+            _header_params['authorization'] = authorization
         # process the form parameters
         # process the body parameter
 

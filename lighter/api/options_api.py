@@ -20,6 +20,9 @@ from pydantic import Field, StrictInt, StrictStr, field_validator
 from typing import Optional
 from typing_extensions import Annotated
 from lighter.models.resp_get_options_expiries import RespGetOptionsExpiries
+from lighter.models.resp_get_options_rfq import RespGetOptionsRfq
+from lighter.models.resp_get_options_rfq_history import RespGetOptionsRfqHistory
+from lighter.models.resp_get_options_rfqs import RespGetOptionsRfqs
 from lighter.models.resp_get_options_underlyings import RespGetOptionsUnderlyings
 from lighter.models.resp_get_portfolio_scenarios import RespGetPortfolioScenarios
 from lighter.models.resp_get_trading_mode_preview import RespGetTradingModePreview
@@ -1191,6 +1194,324 @@ class OptionsApi:
             collection_formats=_collection_formats,
             _host=_host,
             _request_auth=_request_auth
+        )
+
+
+    @validate_call
+    async def options_rfq(
+        self,
+        account_index: Annotated[int, Field(strict=True, ge=0)],
+        rfq_index: Optional[StrictInt] = None,
+        authorization: Optional[StrictStr] = None,
+        auth: Optional[StrictStr] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RespGetOptionsRfq:
+        """optionsRfq
+
+        Get one native options RFQ (tx types 64-66), or the account's active one when rfq_index is omitted.
+        """  # noqa: E501
+
+        _param = self._options_rfq_serialize(
+            account_index=account_index,
+            rfq_index=rfq_index,
+            authorization=authorization,
+            auth=auth,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index,
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "RespGetOptionsRfq",
+            '400': "ResultCode",
+        }
+        response_data = await self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout,
+        )
+        await response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+    def _options_rfq_serialize(
+        self,
+        account_index,
+        rfq_index,
+        authorization,
+        auth,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+        _host = None
+        _collection_formats: Dict[str, str] = {}
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[str, Union[str, bytes]] = {}
+        _body_params: Optional[bytes] = None
+
+        if account_index is not None:
+            _query_params.append(('account_index', account_index))
+        if rfq_index is not None:
+            _query_params.append(('rfq_index', rfq_index))
+        if auth is not None:
+            _query_params.append(('auth', auth))
+        if authorization is not None:
+            _header_params['authorization'] = authorization
+
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(['application/json'])
+
+        _auth_settings: List[str] = []
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/optionsRfq',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth,
+        )
+
+    @validate_call
+    async def options_rfqs(
+        self,
+        account_index: Annotated[int, Field(strict=True, ge=0)],
+        system_asset_index: Optional[StrictInt] = None,
+        symbol: Optional[StrictStr] = None,
+        cursor: Optional[StrictStr] = None,
+        limit: Optional[Annotated[int, Field(le=100, strict=True, ge=1)]] = None,
+        authorization: Optional[StrictStr] = None,
+        auth: Optional[StrictStr] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RespGetOptionsRfqs:
+        """optionsRfqs
+
+        Get the native options RFQs the account may see, newest first.
+        """  # noqa: E501
+
+        _param = self._options_rfqs_serialize(
+            account_index=account_index,
+            system_asset_index=system_asset_index,
+            symbol=symbol,
+            cursor=cursor,
+            limit=limit,
+            authorization=authorization,
+            auth=auth,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index,
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "RespGetOptionsRfqs",
+            '400': "ResultCode",
+        }
+        response_data = await self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout,
+        )
+        await response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+    def _options_rfqs_serialize(
+        self,
+        account_index,
+        system_asset_index,
+        symbol,
+        cursor,
+        limit,
+        authorization,
+        auth,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+        _host = None
+        _collection_formats: Dict[str, str] = {}
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[str, Union[str, bytes]] = {}
+        _body_params: Optional[bytes] = None
+
+        if account_index is not None:
+            _query_params.append(('account_index', account_index))
+        if system_asset_index is not None:
+            _query_params.append(('system_asset_index', system_asset_index))
+        if symbol is not None:
+            _query_params.append(('symbol', symbol))
+        if cursor is not None:
+            _query_params.append(('cursor', cursor))
+        if limit is not None:
+            _query_params.append(('limit', limit))
+        if auth is not None:
+            _query_params.append(('auth', auth))
+        if authorization is not None:
+            _header_params['authorization'] = authorization
+
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(['application/json'])
+
+        _auth_settings: List[str] = []
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/optionsRfqs',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth,
+        )
+
+    @validate_call
+    async def options_rfq_history(
+        self,
+        account_index: Annotated[int, Field(strict=True, ge=0)],
+        cursor: Optional[StrictStr] = None,
+        limit: Optional[Annotated[int, Field(le=100, strict=True, ge=1)]] = None,
+        authorization: Optional[StrictStr] = None,
+        auth: Optional[StrictStr] = None,
+        _request_timeout: Union[
+            None,
+            Annotated[StrictFloat, Field(gt=0)],
+            Tuple[
+                Annotated[StrictFloat, Field(gt=0)],
+                Annotated[StrictFloat, Field(gt=0)]
+            ]
+        ] = None,
+        _request_auth: Optional[Dict[StrictStr, Any]] = None,
+        _content_type: Optional[StrictStr] = None,
+        _headers: Optional[Dict[StrictStr, Any]] = None,
+        _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+    ) -> RespGetOptionsRfqHistory:
+        """optionsRfqHistory
+
+        Get the account's native options RFQ requests, cancels and executions, newest first.
+        """  # noqa: E501
+
+        _param = self._options_rfq_history_serialize(
+            account_index=account_index,
+            cursor=cursor,
+            limit=limit,
+            authorization=authorization,
+            auth=auth,
+            _request_auth=_request_auth,
+            _content_type=_content_type,
+            _headers=_headers,
+            _host_index=_host_index,
+        )
+
+        _response_types_map: Dict[str, Optional[str]] = {
+            '200': "RespGetOptionsRfqHistory",
+            '400': "ResultCode",
+        }
+        response_data = await self.api_client.call_api(
+            *_param,
+            _request_timeout=_request_timeout,
+        )
+        await response_data.read()
+        return self.api_client.response_deserialize(
+            response_data=response_data,
+            response_types_map=_response_types_map,
+        ).data
+
+    def _options_rfq_history_serialize(
+        self,
+        account_index,
+        cursor,
+        limit,
+        authorization,
+        auth,
+        _request_auth,
+        _content_type,
+        _headers,
+        _host_index,
+    ) -> RequestSerialized:
+        _host = None
+        _collection_formats: Dict[str, str] = {}
+        _path_params: Dict[str, str] = {}
+        _query_params: List[Tuple[str, str]] = []
+        _header_params: Dict[str, Optional[str]] = _headers or {}
+        _form_params: List[Tuple[str, str]] = []
+        _files: Dict[str, Union[str, bytes]] = {}
+        _body_params: Optional[bytes] = None
+
+        if account_index is not None:
+            _query_params.append(('account_index', account_index))
+        if cursor is not None:
+            _query_params.append(('cursor', cursor))
+        if limit is not None:
+            _query_params.append(('limit', limit))
+        if auth is not None:
+            _query_params.append(('auth', auth))
+        if authorization is not None:
+            _header_params['authorization'] = authorization
+
+        if 'Accept' not in _header_params:
+            _header_params['Accept'] = self.api_client.select_header_accept(['application/json'])
+
+        _auth_settings: List[str] = []
+
+        return self.api_client.param_serialize(
+            method='GET',
+            resource_path='/api/v1/optionsRfqHistory',
+            path_params=_path_params,
+            query_params=_query_params,
+            header_params=_header_params,
+            body=_body_params,
+            post_params=_form_params,
+            files=_files,
+            auth_settings=_auth_settings,
+            collection_formats=_collection_formats,
+            _host=_host,
+            _request_auth=_request_auth,
         )
 
 
