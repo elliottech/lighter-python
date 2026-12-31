@@ -1,7 +1,4 @@
-"""Shared planning helpers: deterministic PRNG, min slice size, and index-price bounds.
-
-1:1 Python port of `engine/planner.ts` and pricing constants from `presets.ts`.
-"""
+"""Shared planning helpers: deterministic PRNG, min slice size, and index-price bounds."""
 
 from __future__ import annotations
 

@@ -1,7 +1,4 @@
-"""Live market metadata and price cache for strategy engines.
-
-1:1 Python port of `worker/WorkerMarketData.ts` plus trigger evaluation from `worker/strategyTrigger.ts`.
-"""
+"""Live market metadata, price cache, and trigger evaluation for strategy engines."""
 
 from __future__ import annotations
 

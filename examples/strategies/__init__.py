@@ -1,4 +1,4 @@
-"""Advanced trading strategies (file-by-file Python port of Lighter's strategy engines)."""
+"""Advanced trading strategy examples (Chase Limit, Iceberg, Advanced TWAP)."""
 
 from .advanced_twap_engine import AdvancedTwapEngine, TwapDeps
 from .chase_limit import run_chase_limit

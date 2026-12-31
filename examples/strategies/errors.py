@@ -1,7 +1,4 @@
-"""Strategy error types and retryability classification.
-
-1:1 Python port of `engine/errors.ts`.
-"""
+"""Strategy error types and retryability classification."""
 
 from __future__ import annotations
 

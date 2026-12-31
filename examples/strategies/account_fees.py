@@ -1,8 +1,4 @@
-"""Account tier, pool detection, and integrator fee management.
-
-1:1 Python port of `worker/workerAccountFees.ts`, extended with optional custom
-partner `IntegratorConfig` overrides for all account tiers (including Plus/Premium).
-"""
+"""Account tier, pool detection, and integrator fee management."""
 
 from __future__ import annotations
 

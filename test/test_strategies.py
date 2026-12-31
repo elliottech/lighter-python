@@ -1,4 +1,4 @@
-"""Unit tests for the file-by-file strategy engines and lifecycle helpers in examples/strategies/."""
+"""Unit tests for the strategy engines and lifecycle helpers in examples/strategies/."""
 
 from __future__ import annotations
 
@@ -184,7 +184,7 @@ def test_non_retryable_and_tx_event_error_parsing() -> None:
 
 
 # ---------------------------------------------------------------------------
-# MarketData tests (swarm fixes: empty book side, dynamic mid, triggers)
+# MarketData tests (empty book side, dynamic mid, triggers)
 # ---------------------------------------------------------------------------
 
 
@@ -335,7 +335,7 @@ def test_cancel_retries_after_exception(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 # ---------------------------------------------------------------------------
-# LimitChaseEngine tests (swarm fix: reduce-only unrounded total_size)
+# LimitChaseEngine tests (reduce-only unrounded total_size)
 # ---------------------------------------------------------------------------
 
 
@@ -399,7 +399,7 @@ def test_limit_chase_floors_total_size_and_never_submits_zero_dust() -> None:
 
 
 # ---------------------------------------------------------------------------
-# IcebergEngine tests (swarm fix: no double-count during reprice)
+# IcebergEngine tests (no double-count during reprice)
 # ---------------------------------------------------------------------------
 
 

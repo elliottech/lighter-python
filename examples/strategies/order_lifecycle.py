@@ -1,12 +1,4 @@
-"""Order lifecycle confirmation helpers (WS + REST fallback + tx_hash error lookup).
-
-1:1 Python port of `orderLifecycle.ts` and `orderSnapshot.ts`, with two live-tested
-enhancements:
-- Inspects `tx_hash` `event_info` when an accepted tx fails execution on L2 (e.g.
-  21738 invalid reduce-only direction), aborting immediately instead of waiting 11m.
-- Treats pre-send transport failures (`OrderNotSentError`) as not-sent rather than
-  ambiguous, avoiding an 11m wait for a tx that never left the client.
-"""
+"""Order lifecycle confirmation helpers (WS + REST fallback + tx_hash error lookup)."""
 
 from __future__ import annotations
 

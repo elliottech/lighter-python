@@ -1,14 +1,4 @@
-"""OrderClient implementation backed by SignerClient + WS jsonapi/sendtx.
-
-1:1 Python port of `worker/makeOrderClient.ts`, with:
-- Monotonic per-(account_index, api_key_index) ms nonces + skip_nonce=1
-- Tagged client_order_index (bits 45-47 = StrategyOrderKind, bit 44 = 1, 8-bit CRC32)
-- 10% index-price guard before signing
-- 5x consecutive volume-quota (23000) abort counter
-- adopt_or_cancel when an order settles after the engine left 'running'
-- Unconfirmed order tracking + cleanup for external task cancellation
-- tx_hash L2 execution error lookup (catches 21738 invalid reduce-only immediately)
-"""
+"""OrderClient implementation backed by SignerClient + WS jsonapi/sendtx."""
 
 from __future__ import annotations
 

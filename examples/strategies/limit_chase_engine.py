@@ -1,10 +1,4 @@
-"""Limit-chase strategy engine.
-
-1:1 Python port of `engine/LimitChaseEngine.ts`, with swarm safety fixes:
-- Floors `total_size` to the market's `size_decimals` step and rejects <= 0
-  (prevents reduce-only dust orders of size 0 from closing the entire position).
-- Monotonic fill-crediting guard against out-of-order snapshots.
-"""
+"""Limit-chase strategy engine."""
 
 from __future__ import annotations
 

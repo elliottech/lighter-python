@@ -1,7 +1,4 @@
-"""Domain types, math helpers, and injected interfaces shared by strategy engines.
-
-1:1 Python port of `engine/types.ts` and supporting precision helpers.
-"""
+"""Domain types, math helpers, and injected interfaces shared by strategy engines."""
 
 from __future__ import annotations
 

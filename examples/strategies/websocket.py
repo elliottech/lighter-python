@@ -1,9 +1,4 @@
-"""WebSocket transport for market_stats, account_all_orders, and jsonapi/sendtx.
-
-1:1 Python port of `worker/WorkerWebsocket.ts` adapted to Lighter's Python SDK,
-incorporating reconnect reconciliation, monotonic order caching, and clean
-async-generator shutdown.
-"""
+"""WebSocket transport for market_stats, account_all_orders, and jsonapi/sendtx."""
 
 from __future__ import annotations
 

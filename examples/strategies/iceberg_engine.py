@@ -1,12 +1,4 @@
-"""Iceberg strategy engine.
-
-1:1 Python port of `engine/IcebergEngine.ts`, with swarm safety fixes:
-- Re-reads each order from `self._current_orders` during `_reprice_outdated_price_orders`
-  so an order that filled while a previous order was modifying is never double-counted.
-- Floors `total_size` to `size_decimals` step and validates inputs (`max_resting_orders > 0`,
-  `resting_chunk_base_amount > 0`, `reprice_interval_ms > 0`).
-- Monotonic fill-crediting guard against out-of-order snapshots.
-"""
+"""Iceberg strategy engine."""
 
 from __future__ import annotations
 

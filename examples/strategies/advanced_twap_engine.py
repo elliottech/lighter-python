@@ -1,10 +1,4 @@
-"""Advanced TWAP strategy engine.
-
-1:1 Python port of `engine/AdvancedTwapEngine.ts`, preserving exact schedule
-generation (mulberry32 PRNG, balanced jitter, cumulative rounding), execution
-styles (passive/neutral/aggressive), schedule tolerance, final sweep retry loop,
-and non-blocking concurrent dispatch.
-"""
+"""Advanced TWAP strategy engine."""
 
 from __future__ import annotations
 
