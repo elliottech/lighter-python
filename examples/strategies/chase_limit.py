@@ -45,7 +45,7 @@ REDUCE_ONLY = False
 TRIGGER: Optional[Dict[str, Any]] = None
 
 
-async def run(
+async def run_chase_limit(
     market_id: int,
     is_ask: bool,
     total_size: float,
@@ -114,7 +114,7 @@ async def run(
 
 if __name__ == "__main__":
     asyncio.run(
-        run(
+        run_chase_limit(
             market_id=MARKET_ID,
             is_ask=IS_ASK,
             total_size=TOTAL_SIZE,

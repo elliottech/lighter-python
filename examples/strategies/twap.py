@@ -73,7 +73,7 @@ def balanced_jitter(rng: random.Random, count: int) -> List[float]:
     return [z - excess * room / sum(slack) for z, room in zip(draws, slack)]
 
 
-async def run(
+async def run_twap(
     market_id: int,
     is_ask: bool,
     total_size: float,
@@ -288,7 +288,7 @@ async def run(
 
 if __name__ == "__main__":
     asyncio.run(
-        run(
+        run_twap(
             market_id=MARKET_ID,
             is_ask=IS_ASK,
             total_size=TOTAL_SIZE,
