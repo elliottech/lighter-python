@@ -8,7 +8,6 @@ import signal
 from typing import Any, Callable, Dict, Optional, Set, Tuple, Union
 
 import lighter
-from examples.utils import default_example_setup
 
 from .account_fees import AccountFeeManager
 from .errors import StrategyAbortError
@@ -112,6 +111,8 @@ async def run_engine(
     resolved_ws_url = ws_url
 
     if client is None:
+        from examples.utils import default_example_setup
+
         setup = default_example_setup()
         if setup is None:
             raise RuntimeError("default_example_setup() failed to initialize client")
