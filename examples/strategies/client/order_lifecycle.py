@@ -10,13 +10,13 @@ from typing import Any, Awaitable, Callable, Optional, Protocol
 
 import lighter
 
-from .errors import (
+from ..engine.errors import (
     ApiError,
     OrderNotSentError,
     UnconfirmedOrderError,
     is_non_retryable_order_error,
 )
-from .types import (
+from ..engine.types import (
     CancelInput,
     MarketMeta,
     ModifyOrderInput,

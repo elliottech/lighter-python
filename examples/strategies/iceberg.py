@@ -13,9 +13,9 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 import lighter
-from examples.strategies.iceberg_engine import IcebergDeps, IcebergEngine
-from examples.strategies.runner import run_cli, run_engine
-from examples.strategies.types import EngineEvent, IcebergConfig, IntegratorConfig, PriceTrigger
+from examples.strategies.client.runner import run_cli, run_engine
+from examples.strategies.engine.iceberg import IcebergDeps, IcebergEngine
+from examples.strategies.engine.types import EngineEvent, IcebergConfig, IntegratorConfig, PriceTrigger
 
 MARKET_ID = 0
 IS_ASK = False

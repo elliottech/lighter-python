@@ -9,7 +9,7 @@ from typing import Any, Callable, Dict, Optional, Set
 
 import lighter
 
-from .types import MarketMeta, PriceTrigger
+from ..engine.types import MarketMeta, PriceTrigger
 
 MARKET_METAS_RETRY_DELAYS_S = [0.0, 2.0, 4.0, 8.0, 16.0]
 VALID_TRIGGER_SOURCES = {"index", "mark", "mid", "best-bid", "best-ask"}

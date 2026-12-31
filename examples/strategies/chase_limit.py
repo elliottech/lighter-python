@@ -13,9 +13,9 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 import lighter
-from examples.strategies.limit_chase_engine import LimitChaseDeps, LimitChaseEngine
-from examples.strategies.runner import run_cli, run_engine
-from examples.strategies.types import EngineEvent, IntegratorConfig, LimitChaseConfig, PriceTrigger
+from examples.strategies.client.runner import run_cli, run_engine
+from examples.strategies.engine.limit_chase import LimitChaseDeps, LimitChaseEngine
+from examples.strategies.engine.types import EngineEvent, IntegratorConfig, LimitChaseConfig, PriceTrigger
 
 MARKET_ID = 0
 IS_ASK = False

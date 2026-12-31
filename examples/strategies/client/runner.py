@@ -9,11 +9,8 @@ from typing import Any, Callable, Dict, Optional, Set, Tuple, Union
 
 import lighter
 
-from .account_fees import AccountFeeManager
-from .errors import StrategyAbortError
-from .market_data import WorkerMarketData
-from .order_client import StrategyOrderClient
-from .types import (
+from ..engine.errors import StrategyAbortError
+from ..engine.types import (
     AsyncioClock,
     EngineEvent,
     FillUpdate,
@@ -23,6 +20,9 @@ from .types import (
     StrategyEngine,
     StrategyProgress,
 )
+from .account_fees import AccountFeeManager
+from .market_data import WorkerMarketData
+from .order_client import StrategyOrderClient
 from .websocket import StrategyWebsocket
 
 

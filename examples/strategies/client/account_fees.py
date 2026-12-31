@@ -8,7 +8,7 @@ from typing import Any, Callable, Optional
 
 import lighter
 
-from .types import IntegratorConfig
+from ..engine.types import IntegratorConfig
 
 LIGHTER_INTEGRATOR_FEE_TICKS = 100  # 1 bp (0.01% = 100 / 1_000_000)
 ACCOUNT_LIMITS_REFRESH_S = 5 * 60.0

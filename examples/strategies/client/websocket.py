@@ -10,10 +10,10 @@ from typing import Any, Callable, Dict, Iterable, Optional, Set
 import lighter
 import websockets
 
-from .errors import ApiError, OrderNotSentError
+from ..engine.errors import ApiError, OrderNotSentError
+from ..engine.types import OrderSnapshot, StrategyEngine, is_order_active
 from .market_data import WorkerMarketData
 from .order_lifecycle import convert_order_model, fetch_order_snapshot
-from .types import OrderSnapshot, StrategyEngine, is_order_active
 
 WS_TX_TIMEOUT_S = 10.0
 

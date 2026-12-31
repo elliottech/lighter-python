@@ -13,9 +13,9 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 import lighter
-from examples.strategies.advanced_twap_engine import AdvancedTwapEngine, TwapDeps
-from examples.strategies.runner import run_cli, run_engine
-from examples.strategies.types import (
+from examples.strategies.client.runner import run_cli, run_engine
+from examples.strategies.engine.advanced_twap import AdvancedTwapEngine, TwapDeps
+from examples.strategies.engine.types import (
     AdvancedTwapConfig,
     EngineEvent,
     IntegratorConfig,
