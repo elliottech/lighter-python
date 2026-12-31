@@ -1,137 +1,79 @@
-"""
-Iceberg order.
+"""Iceberg strategy example: exposes only `resting_chunk_size` at a time up to `limit_price`.
 
-Standard accounts must approve Lighter as an integrator once before running this
-script (see examples/integrator/approve.py or approve in the Lighter web app).
-
-Works TOTAL_SIZE as small resting limit orders so only RESTING_CHUNK_SIZE is
-visible at a time, spread over at most MAX_RESTING_ORDERS orders. Every
-REPRICE_INTERVAL_S the resting orders whose price went stale are moved with
-modify_order, then the resting total is topped back up to one chunk.
-
-With POST_ONLY the chunks follow the best bid (buy) / best ask (sell), never
-past LIMIT_PRICE. Without it they rest at LIMIT_PRICE, or fill as taker when
-LIMIT_PRICE crosses the book. No chunk is priced further than 3% past the
-index price. A remainder too small to rest is taken out with a market order.
-Resting chunks are canceled when the script stops.
+Run directly (`python examples/strategies/iceberg.py`) or import `run_iceberg(...)`.
 """
 
-import asyncio
-from typing import Optional
+from __future__ import annotations
 
-from examples.strategies.common import (
-    PER_SLICE_SLIPPAGE_PCT,
-    STRATEGY_ICEBERG,
-    StrategyAbort,
-    cap_at_bound,
-    index_bound,
-    min_slice_size,
-    modify_order,
-    resting_unfilled,
-    round_price,
-    round_size,
-    sleep,
-    start,
-    stop,
-    submit_order,
-    worst_price,
-)
+import os
+import sys
+from typing import Any, Callable, Dict, Optional, Union
+
+if __package__ in (None, ""):
+    sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+
+import lighter
+from examples.strategies.client.runner import run_cli, run_engine
+from examples.strategies.engine.iceberg import IcebergDeps, IcebergEngine
+from examples.strategies.engine.types import EngineEvent, IcebergConfig, IntegratorConfig, PriceTrigger
 
 MARKET_ID = 0
-IS_ASK = False  # False = buy, True = sell
-TOTAL_SIZE = 1.0
-RESTING_CHUNK_SIZE = 0.2
+IS_ASK = False
+TOTAL_SIZE = 0.06
+RESTING_CHUNK_SIZE = 0.02
 LIMIT_PRICE = 2000.0
 MAX_RESTING_ORDERS = 2
 POST_ONLY = True
 REPRICE_INTERVAL_S = 5.0
 REDUCE_ONLY = False
+# Optional price trigger before starting, e.g. {"market_id": 0, "source": "index", "operator": "below", "threshold": 2000.0}
+TRIGGER: Optional[Dict[str, Any]] = None
 
 
-def target_price(s) -> Optional[float]:
-    best = s.ask if IS_ASK else s.bid
-    price = best if POST_ONLY else LIMIT_PRICE
-    if price is None or not s.index:
-        return None
-    price = max(LIMIT_PRICE, price) if IS_ASK else min(LIMIT_PRICE, price)
-    return round_price(s, cap_at_bound(s, price, index_bound(s, PER_SLICE_SLIPPAGE_PCT)))
+async def run_iceberg(
+    market_id: int = MARKET_ID,
+    is_ask: bool = IS_ASK,
+    total_size: float = TOTAL_SIZE,
+    resting_chunk_size: float = RESTING_CHUNK_SIZE,
+    limit_price: float = LIMIT_PRICE,
+    max_resting_orders: int = MAX_RESTING_ORDERS,
+    post_only: bool = POST_ONLY,
+    reprice_interval_s: float = REPRICE_INTERVAL_S,
+    reduce_only: bool = REDUCE_ONLY,
+    trigger: Optional[Union[PriceTrigger, Dict[str, Any]]] = TRIGGER,
+    client: Optional[lighter.SignerClient] = None,
+    api_client: Optional[lighter.ApiClient] = None,
+    ws_url: Optional[str] = None,
+    integrator: Optional[Union[IntegratorConfig, Dict[str, int]]] = None,
+    on_event: Optional[Callable[[EngineEvent], None]] = None,
+) -> Dict[str, float]:
+    def _build(account_index: int, market_data: Any, order_client: Any, clock: Any, listener: Any) -> IcebergEngine:
+        config = IcebergConfig(
+            account_index=account_index,
+            market_id=market_id,
+            is_ask=1 if is_ask else 0,
+            total_size=total_size,
+            reduce_only=reduce_only,
+            post_only=post_only,
+            resting_chunk_base_amount=resting_chunk_size,
+            reprice_interval_ms=int(reprice_interval_s * 1000),
+            limit_price=limit_price,
+            max_resting_orders=max_resting_orders,
+        )
+        deps = IcebergDeps(market_data=market_data, order_client=order_client, clock=clock)
+        return IcebergEngine(config=config, deps=deps, listener=listener)
 
-
-def target_resting_size(s, price: float) -> float:
-    """Size that tops the resting total back up to one chunk, capped by what is left to place."""
-    resting = resting_unfilled(s)
-    remaining = round_size(s, TOTAL_SIZE - s.filled_base - resting)
-    top_up = round_size(s, RESTING_CHUNK_SIZE - resting)
-    if remaining <= 0 or top_up <= 0:
-        return 0.0
-
-    size = min(top_up, remaining)
-    left_after = round_size(s, remaining - size)
-    # do not leave a remainder too small to place later
-    if 0 < left_after < round_size(s, min_slice_size(s, price) * 1.2):
-        return remaining
-    return size
-
-
-async def reprice_outdated_orders(s) -> None:
-    for order in list(s.working.values()):
-        price = target_price(s)
-        if price is None:
-            return
-        past_target = order["price"] > price if IS_ASK else order["price"] < price
-        past_index = cap_at_bound(s, order["price"], index_bound(s, PER_SLICE_SLIPPAGE_PCT)) != order["price"]
-        if past_target or past_index:
-            if await modify_order(s, order, order["size"], price) is None:
-                return
-
-
-async def submit_final_market_order(s, size: float) -> None:
-    reference = s.bid if IS_ASK else s.ask
-    # skipped while the book is past LIMIT_PRICE
-    if not reference or not s.index or cap_at_bound(s, reference, LIMIT_PRICE) != reference:
-        return
-    bound = cap_at_bound(
-        s,
-        worst_price(PER_SLICE_SLIPPAGE_PCT, IS_ASK, reference),
-        index_bound(s, PER_SLICE_SLIPPAGE_PCT),
+    return await run_engine(
+        market_id=market_id,
+        build_engine=_build,
+        trigger=trigger,
+        client=client,
+        api_client=api_client,
+        ws_url=ws_url,
+        integrator=integrator,
+        on_event=on_event,
     )
-    await submit_order(s, size, round_price(s, cap_at_bound(s, bound, LIMIT_PRICE)), market=True)
-
-
-async def place_next_chunk(s, price: float) -> None:
-    size = target_resting_size(s, price)
-    min_slice = min_slice_size(s, price)
-    if 0 < size < min_slice and not s.working:
-        await submit_final_market_order(s, size)
-        return
-
-    remaining = round_size(s, TOTAL_SIZE - s.filled_base - resting_unfilled(s))
-    min_chunk = max(round_size(s, RESTING_CHUNK_SIZE / MAX_RESTING_ORDERS), min_slice)
-    if len(s.working) >= MAX_RESTING_ORDERS or size <= 0:
-        return
-    # skip chunks below the minimum, but allow the last one if it can rest
-    if size < min_chunk and (size != remaining or size < min_slice):
-        return
-    await submit_order(s, size, price, post_only=POST_ONLY)
-
-
-async def main():
-    s = await start(MARKET_ID, IS_ASK, STRATEGY_ICEBERG, REDUCE_ONLY)
-    try:
-        while True:
-            await reprice_outdated_orders(s)
-            if s.filled_base >= TOTAL_SIZE:
-                break
-            price = target_price(s)
-            if price is not None:
-                await place_next_chunk(s, price)
-            await sleep(s, REPRICE_INTERVAL_S, wake_on_fill=False)
-    except StrategyAbort as e:
-        print(f"stopped: {e}")
-    finally:
-        await stop(s)
-        print(f"filled {s.filled_base}/{TOTAL_SIZE} for {s.filled_quote:.2f} quote")
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    run_cli(run_iceberg)

@@ -1,102 +1,76 @@
-"""
-Chase limit order.
+"""Chase Limit strategy example: rests one post-only chunk at BBO and reprices until filled.
 
-Standard accounts must approve Lighter as an integrator once before running this
-script (see examples/integrator/approve.py or approve in the Lighter web app).
-
-Keeps one post-only limit order at the best bid (buy) or best ask (sell) and
-moves it with modify_order every REPRICE_INTERVAL_S as the book moves, until
-TOTAL_SIZE is filled. Only RESTING_CHUNK_SIZE rests at a time. A remainder too
-small to rest is taken out with a market order. The resting order is canceled
-when the script stops.
+Run directly (`python examples/strategies/chase_limit.py`) or import `run_chase_limit(...)`.
 """
 
-import asyncio
-from typing import Optional
+from __future__ import annotations
 
-from examples.strategies.common import (
-    PER_SLICE_SLIPPAGE_PCT,
-    STRATEGY_CHASE,
-    StrategyAbort,
-    cap_at_bound,
-    index_bound,
-    is_resting,
-    min_slice_size,
-    modify_order,
-    round_price,
-    round_size,
-    sleep,
-    start,
-    stop,
-    submit_order,
-    worst_price,
-)
+import os
+import sys
+from typing import Any, Callable, Dict, Optional, Union
+
+if __package__ in (None, ""):
+    sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+
+import lighter
+from examples.strategies.client.runner import run_cli, run_engine
+from examples.strategies.engine.limit_chase import LimitChaseDeps, LimitChaseEngine
+from examples.strategies.engine.types import EngineEvent, IntegratorConfig, LimitChaseConfig, PriceTrigger
 
 MARKET_ID = 0
-IS_ASK = False  # False = buy, True = sell
-TOTAL_SIZE = 0.2
-RESTING_CHUNK_SIZE = 0.1
-MAX_DISTANCE_PCT = 0.0  # rest this far behind the best bid/ask, 0 = at the top of the book
-MAX_INDEX_DISTANCE_PCT: Optional[float] = None  # extra cap on the distance past the index price
+IS_ASK = False
+TOTAL_SIZE = 0.05
+RESTING_CHUNK_SIZE = 0.02
+MAX_DISTANCE_PCT = 0.0
+MAX_INDEX_DISTANCE_PCT: Optional[float] = None
 REPRICE_INTERVAL_S = 5.0
 REDUCE_ONLY = False
+# Optional price trigger before starting, e.g. {"market_id": 0, "source": "index", "operator": "below", "threshold": 2000.0}
+TRIGGER: Optional[Dict[str, Any]] = None
 
 
-def bounded_price(s, reference: Optional[float], percent: float, is_short: bool) -> Optional[float]:
-    """The reference price moved by percent, never further past the index than allowed."""
-    if reference is None or not s.index:
-        return None
-    price = cap_at_bound(s, worst_price(percent, is_short, reference), index_bound(s, PER_SLICE_SLIPPAGE_PCT))
-    if MAX_INDEX_DISTANCE_PCT is not None:
-        price = cap_at_bound(s, price, index_bound(s, MAX_INDEX_DISTANCE_PCT))
-    return round_price(s, price)
+async def run_chase_limit(
+    market_id: int = MARKET_ID,
+    is_ask: bool = IS_ASK,
+    total_size: float = TOTAL_SIZE,
+    resting_chunk_size: float = RESTING_CHUNK_SIZE,
+    max_distance_pct: float = MAX_DISTANCE_PCT,
+    max_index_distance_pct: Optional[float] = MAX_INDEX_DISTANCE_PCT,
+    reprice_interval_s: float = REPRICE_INTERVAL_S,
+    reduce_only: bool = REDUCE_ONLY,
+    trigger: Optional[Union[PriceTrigger, Dict[str, Any]]] = TRIGGER,
+    client: Optional[lighter.SignerClient] = None,
+    api_client: Optional[lighter.ApiClient] = None,
+    ws_url: Optional[str] = None,
+    integrator: Optional[Union[IntegratorConfig, Dict[str, int]]] = None,
+    on_event: Optional[Callable[[EngineEvent], None]] = None,
+) -> Dict[str, float]:
+    def _build(account_index: int, market_data: Any, order_client: Any, clock: Any, listener: Any) -> LimitChaseEngine:
+        config = LimitChaseConfig(
+            account_index=account_index,
+            market_id=market_id,
+            is_ask=1 if is_ask else 0,
+            total_size=total_size,
+            reduce_only=reduce_only,
+            max_distance_percent=max_distance_pct,
+            max_index_price_distance_percent=max_index_distance_pct,
+            resting_chunk_base_amount=resting_chunk_size,
+            reprice_interval_ms=int(reprice_interval_s * 1000),
+        )
+        deps = LimitChaseDeps(market_data=market_data, order_client=order_client, clock=clock)
+        return LimitChaseEngine(config=config, deps=deps, listener=listener)
 
-
-def chase_price(s) -> Optional[float]:
-    return bounded_price(s, s.ask if IS_ASK else s.bid, MAX_DISTANCE_PCT, not IS_ASK)
-
-
-async def submit_remaining(s) -> bool:
-    """Places the next resting chunk. Returns True when the strategy is done."""
-    price = chase_price(s)
-    if price is None:
-        return False
-
-    remaining = round_size(s, TOTAL_SIZE - s.filled_base)
-    if remaining < min_slice_size(s, price):
-        # too small to rest: take it with a market order
-        bound = bounded_price(s, s.bid if IS_ASK else s.ask, PER_SLICE_SLIPPAGE_PCT, IS_ASK)
-        if bound is not None:
-            await submit_order(s, remaining, bound, market=True)
-        return True
-
-    size = min(max(round_size(s, RESTING_CHUNK_SIZE), min_slice_size(s, price)), remaining)
-    await submit_order(s, size, price, post_only=True)
-    return False
-
-
-async def main():
-    s = await start(MARKET_ID, IS_ASK, STRATEGY_CHASE, REDUCE_ONLY)
-    try:
-        while s.filled_base < TOTAL_SIZE:
-            order = next(iter(s.working.values()), None)
-            if order is None:
-                if await submit_remaining(s):
-                    break
-            else:
-                price = chase_price(s)
-                if price is not None and price != order["price"]:
-                    latest = await modify_order(s, order, order["size"], price)
-                    if latest and not is_resting(latest) and s.filled_base < TOTAL_SIZE:
-                        if await submit_remaining(s):
-                            break
-            await sleep(s, REPRICE_INTERVAL_S)
-    except StrategyAbort as e:
-        print(f"stopped: {e}")
-    finally:
-        await stop(s)
-        print(f"filled {s.filled_base}/{TOTAL_SIZE} for {s.filled_quote:.2f} quote")
+    return await run_engine(
+        market_id=market_id,
+        build_engine=_build,
+        trigger=trigger,
+        client=client,
+        api_client=api_client,
+        ws_url=ws_url,
+        integrator=integrator,
+        on_event=on_event,
+    )
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    run_cli(run_chase_limit)
