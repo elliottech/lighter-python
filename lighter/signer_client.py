@@ -494,29 +494,39 @@ class SignerClient:
 
     # === signer helpers ===
     @staticmethod
-    def __decode_tx_info(result: SignedTxResponse) -> Union[Tuple[str, str, str, None], Tuple[None, None, None, str]]:
-
-        err_str = decode_and_free(result.err)
-        tx_info_str = decode_and_free(result.txInfo)
-        tx_hash_str = decode_and_free(result.txHash)
-        decode_and_free(result.messageToSign)
-
-        if err_str:
-            return None, None, None, err_str
-
-        return result.txType, tx_info_str, tx_hash_str, None
-
-    @staticmethod
-    def __decode_and_sign_tx_info(eth_private_key: str, result: SignedTxResponse) -> Union[Tuple[str, str, str, None], Tuple[None, None, None, str]]:
+    def __decode_tx_info_with_message(
+            result: SignedTxResponse,
+    ) -> Union[Tuple[int, Optional[str], Optional[str], Optional[str], None], Tuple[None, None, None, None, str]]:
         err_str = decode_and_free(result.err)
         tx_info_str = decode_and_free(result.txInfo)
         tx_hash_str = decode_and_free(result.txHash)
         msg_to_sign_str = decode_and_free(result.messageToSign)
 
         if err_str:
+            return None, None, None, None, err_str
+
+        return result.txType, tx_info_str, tx_hash_str, msg_to_sign_str, None
+
+    @staticmethod
+    def __decode_tx_info(result: SignedTxResponse) -> Union[Tuple[str, str, str, None], Tuple[None, None, None, str]]:
+        tx_type, tx_info_str, tx_hash_str, _, err_str = SignerClient.__decode_tx_info_with_message(result)
+        if err_str is not None:
             return None, None, None, err_str
 
-        tx_type = result.txType
+        return tx_type, tx_info_str, tx_hash_str, None
+
+    @staticmethod
+    def __decode_and_sign_tx_info(
+            eth_private_key: str,
+            result: SignedTxResponse,
+    ) -> Union[Tuple[str, str, str, None], Tuple[None, None, None, str]]:
+        tx_type, tx_info_str, tx_hash_str, msg_to_sign_str, err_str = (
+            SignerClient.__decode_tx_info_with_message(result)
+        )
+        if err_str is not None:
+            return None, None, None, err_str
+        if not tx_info_str or not msg_to_sign_str:
+            return None, None, None, "signer returned empty txInfo or messageToSign"
 
         acct = Account.from_key(eth_private_key)
         message = encode_defunct(text=msg_to_sign_str)
@@ -584,16 +594,61 @@ class SignerClient:
         return auth, error
 
     # 33-byte (66 hex) public keys are ECDSA and register via SignChangeECDSAPubKey (tx type 54); 40-byte ones are Schnorr
-    def sign_change_api_key(self, eth_private_key: str, new_pubkey: str, skip_nonce: int = SKIP_NONCE_OFF, nonce: int = DEFAULT_NONCE, api_key_index: int = DEFAULT_API_KEY_INDEX) -> Union[Tuple[str, str, str, None], Tuple[None, None, None, str]]:
-        is_ecdsa = len(new_pubkey[2:] if new_pubkey.lower().startswith("0x") else new_pubkey) == 66
+    def __sign_change_api_key_raw(
+            self,
+            new_pubkey: str,
+            skip_nonce: int = SKIP_NONCE_OFF,
+            nonce: int = DEFAULT_NONCE,
+            api_key_index: int = DEFAULT_API_KEY_INDEX,
+    ) -> SignedTxResponse:
+        is_ecdsa = len(_strip_0x(new_pubkey)) == 66
         sign = self.signer.SignChangeECDSAPubKey if is_ecdsa else self.signer.SignChangePubKey
-        return self.__decode_and_sign_tx_info(eth_private_key, sign(
+        return sign(
             ctypes.c_char_p(new_pubkey.encode("utf-8")),
             skip_nonce,
             nonce,
             api_key_index,
-            self.account_index
-        ))
+            self.account_index,
+        )
+
+    def prepare_change_api_key(
+            self,
+            new_pubkey: str,
+            skip_nonce: int = SKIP_NONCE_OFF,
+            nonce: int = DEFAULT_NONCE,
+            api_key_index: int = DEFAULT_API_KEY_INDEX,
+    ) -> Union[Tuple[int, str, str, str, None], Tuple[None, None, None, None, str]]:
+        """Prepare an API-key registration transaction and return the L1 message to personal_sign.
+
+        Selects SignChangeECDSAPubKey (tx type 54) for 33-byte (66 hex) ECDSA keys and
+        SignChangePubKey for legacy 40-byte Schnorr keys. Sign ``message_to_sign`` externally
+        with personal_sign, insert the 0x-prefixed signature into ``L1Sig`` in ``tx_info``,
+        and submit through ``send_tx(tx_type=tx_type, tx_info=tx_info)``.
+        """
+        tx_type, tx_info_str, tx_hash_str, msg_to_sign_str, err_str = (
+            self.__decode_tx_info_with_message(
+                self.__sign_change_api_key_raw(new_pubkey, skip_nonce, nonce, api_key_index)
+            )
+        )
+        if err_str is not None:
+            return None, None, None, None, err_str
+        if tx_type is None or not tx_info_str or not tx_hash_str or not msg_to_sign_str:
+            return None, None, None, None, "signer returned empty txInfo, txHash, or messageToSign"
+
+        return tx_type, tx_info_str, tx_hash_str, msg_to_sign_str, None
+
+    def sign_change_api_key(
+            self,
+            eth_private_key: str,
+            new_pubkey: str,
+            skip_nonce: int = SKIP_NONCE_OFF,
+            nonce: int = DEFAULT_NONCE,
+            api_key_index: int = DEFAULT_API_KEY_INDEX,
+    ) -> Union[Tuple[str, str, str, None], Tuple[None, None, None, str]]:
+        return self.__decode_and_sign_tx_info(
+            eth_private_key,
+            self.__sign_change_api_key_raw(new_pubkey, skip_nonce, nonce, api_key_index),
+        )
 
     async def change_api_key(self, eth_private_key: str, new_pubkey: str, skip_nonce: int = SKIP_NONCE_OFF, nonce: int = DEFAULT_NONCE, api_key_index: int = DEFAULT_API_KEY_INDEX):
         tx_type, tx_info, tx_hash, error = self.sign_change_api_key(eth_private_key, new_pubkey, skip_nonce, nonce, api_key_index)
